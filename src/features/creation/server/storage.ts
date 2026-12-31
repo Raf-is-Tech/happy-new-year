@@ -14,7 +14,9 @@ type LogoStorageEnvironment = Readonly<Record<string, string | undefined>>;
 
 /** OIDC exclusivement : refuser une configuration statique plutôt que laisser le SDK y basculer. */
 export function getLogoStorage(environment: LogoStorageEnvironment = process.env): LogoStorage | null {
-  const oidcAvailable = !!environment.BLOB_STORE_ID?.trim() && !!environment.VERCEL_OIDC_TOKEN?.trim();
+  // Sur Vercel, le SDK lit le jeton dans le contexte de la requête, pas nécessairement dans process.env.
+  // Ne pas lire ni mémoriser le jeton ici : le SDK le résout et le vérifie au moment de put().
+  const storeAvailable = !!environment.BLOB_STORE_ID?.trim();
   const staticTokenAvailable = !!environment.BLOB_READ_WRITE_TOKEN?.trim();
-  return oidcAvailable && !staticTokenAvailable ? new VercelBlobLogoStorage() : null;
+  return storeAvailable && !staticTokenAvailable ? new VercelBlobLogoStorage() : null;
 }

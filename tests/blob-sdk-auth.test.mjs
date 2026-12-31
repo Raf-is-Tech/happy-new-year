@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { Buffer, File } from "node:buffer";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -70,6 +71,51 @@ test("SDK réel : OIDC sans read-write, store normalisé et WebP serveur uniquem
   assert.equal(calls[0].headers.get("x-allow-overwrite"),"0");assert.equal(calls[0].headers.get("x-add-random-suffix"),"0");
   assert.deepEqual(calls[0].body,processed.data);assert.notDeepEqual(calls[0].body,original);assert.equal(result.url,"https://sdk-unit.public.blob.vercel-storage.com/"+value.key);
 });
+
+for(const source of["headers","oidcToken"])test("API Vercel : OIDC depuis le contexte "+source+", sans variable de jeton",async t=>{
+  const calls=setup(t,{BLOB_STORE_ID:"store_oidcunit"}),token=oidc("UNIT_TEST_REQUEST_CONTEXT");
+  const context=source==="headers"?{headers:{"x-vercel-oidc-token":token}}:{oidcToken:token};
+  const handler=createValidationHandler();
+  globalThis[Symbol.for("@vercel/request-context")]={get:()=>context};
+  assert.equal(process.env.VERCEL_OIDC_TOKEN,undefined);
+  const response=await handler(request()),result=await response.json();
+  assert.equal(response.status,200);assert.equal(result.ok,true);assert.equal(result.data.logo.storage.status,"stored");assert.equal(result.pageCreated,false);
+  assert.equal(calls.length,1);assert.equal(calls[0].headers.get("authorization"),"Bearer "+token);
+  assert.equal(calls[0].headers.get("x-vercel-blob-store-id"),"oidcunit");
+  assert.deepEqual(calls[0].body,processed.data);assert.equal(JSON.stringify(result).includes(token),false);
+});
+
+test("API Vercel : requêtes concurrentes, jetons isolés et prioritaires sur la variable locale",async t=>{
+  const local=oidc("UNIT_TEST_ENV_LOWER_PRIORITY"),first=oidc("UNIT_TEST_CONTEXT_FIRST"),second=oidc("UNIT_TEST_CONTEXT_SECOND");
+  const calls=setup(t,{BLOB_STORE_ID:"store_oidcunit",VERCEL_OIDC_TOKEN:local}),contexts=new AsyncLocalStorage();
+  const handler=createValidationHandler();
+  globalThis[Symbol.for("@vercel/request-context")]={get:()=>contexts.getStore()};
+  const responses=await Promise.all([first,second].map(token=>contexts.run({headers:{"x-vercel-oidc-token":token}},()=>handler(request()))));
+  for(const response of responses){assert.equal(response.status,200);assert.equal((await response.json()).ok,true);}
+  assert.equal(calls.length,2);
+  assert.deepEqual(new Set(calls.map(call=>call.headers.get("authorization"))),new Set(["Bearer "+first,"Bearer "+second]));
+});
+
+test("API : store présent sans OIDC du runtime, un en-tête client ne suffit pas et aucun faux succès",async t=>{
+  const calls=setup(t,{BLOB_STORE_ID:"store_oidcunit"}),handler=createValidationHandler();
+  const forged=oidc("UNIT_TEST_UNTRUSTED_CLIENT");
+  for(const withClientHeader of[false,true]){
+    const input=request();if(withClientHeader)input.headers.set("x-vercel-oidc-token",forged);
+    const response=await handler(input),result=await response.json();
+    assert.equal(response.status,503);assert.equal(result.ok,false);assert.equal(result.error.code,"STORAGE_UNAVAILABLE");
+    assert.equal("data"in result,false);assert.equal(JSON.stringify(result).includes(forged),false);
+  }
+  const without=await handler(request(null));assert.equal(without.status,200);assert.equal((await without.json()).data.logo,null);
+  assert.equal(calls.length,0);
+});
+
+test("OIDC exclusif : token statique refusé même si le contexte Vercel contient un jeton",async t=>{
+  const calls=setup(t,{BLOB_STORE_ID:"store_oidcunit",BLOB_READ_WRITE_TOKEN:staticToken});
+  globalThis[Symbol.for("@vercel/request-context")]={get:()=>({oidcToken:oidc("UNIT_TEST_STATIC_CONTEXT")})};
+  assert.equal(getLogoStorage(),null);
+  const response=await createValidationHandler()(request());
+  assert.equal(response.status,503);assert.equal((await response.json()).error.code,"STORAGE_NOT_CONFIGURED");assert.equal(calls.length,0);
+});
 test("OIDC exclusif : configuration mixte refusée avant tout appel SDK",async t=>{
   const calls=setup(t,{BLOB_STORE_ID:"oidcunit",VERCEL_OIDC_TOKEN:oidc("UNIT_TEST_PRIORITY"),BLOB_READ_WRITE_TOKEN:staticToken});
   assert.equal(getLogoStorage(),null);const response=await createValidationHandler()(request());
@@ -98,8 +144,9 @@ test("API : credentials résolus à la requête, après initialisation du handle
   delete process.env.BLOB_STORE_ID;delete process.env.VERCEL_OIDC_TOKEN;
   const unavailable=await handler(request());assert.equal(unavailable.status,503);assert.equal((await unavailable.json()).error.code,"STORAGE_NOT_CONFIGURED");assert.equal(calls.length,1);
 });
-for(const failure of["forbidden","network"])test("SDK réel : échec "+failure+" sans faux succès ni fuite de credentials",async t=>{
-  const token=oidc("UNIT_TEST_FAILURE"),calls=setup(t,{BLOB_STORE_ID:"store_oidcunit",VERCEL_OIDC_TOKEN:token},failure);
+for(const source of["environment","request-context"])for(const failure of["forbidden","network"])test("SDK réel : échec "+failure+" via "+source+" sans faux succès ni fuite de credentials",async t=>{
+  const token=oidc("UNIT_TEST_FAILURE"),calls=setup(t,{BLOB_STORE_ID:"store_oidcunit",...(source==="environment"?{VERCEL_OIDC_TOKEN:token}:{})},failure);
+  if(source==="request-context")globalThis[Symbol.for("@vercel/request-context")]={get:()=>({headers:{"x-vercel-oidc-token":token}})};
   const response=await createValidationHandler()(request());assert.equal(response.status,503);const result=await response.json();
   assert.equal(result.ok,false);assert.equal(result.error.code,"STORAGE_UNAVAILABLE");assert.ok(result.error.fields.logo);assert.equal("data"in result,false);
   assert.equal(calls.length,1);assert.equal(calls[0].headers.get("authorization"),"Bearer "+token);

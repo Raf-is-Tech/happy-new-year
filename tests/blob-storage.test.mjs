@@ -20,12 +20,14 @@ function request(logo=file()) {
   return new Request("https://example.test/api/creation/validate",{method:"POST",body});
 }
 
-test("Blob : OIDC exclusivement, configurations incomplètes ou statiques refusées",()=>{
-  for(const environment of[{}, {BLOB_STORE_ID:"store_unit"},{VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC"},{BLOB_STORE_ID:" ",VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC"},{BLOB_READ_WRITE_TOKEN:"  "},
+test("Blob : store obligatoire, configuration statique refusée et résolution OIDC laissée au SDK",()=>{
+  for(const environment of[{}, {VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC"},{BLOB_STORE_ID:" ",VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC"},{BLOB_READ_WRITE_TOKEN:"  "},
     {BLOB_READ_WRITE_TOKEN:"UNIT_TEST_STATIC_FORBIDDEN"},
+    {BLOB_STORE_ID:"store_unit",BLOB_READ_WRITE_TOKEN:"UNIT_TEST_STATIC_FORBIDDEN"},
     {BLOB_STORE_ID:"store_unit",VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC",BLOB_READ_WRITE_TOKEN:"UNIT_TEST_STATIC_FORBIDDEN"},
   ])assert.equal(getLogoStorage(environment),null);
   for(const environment of[
+    {BLOB_STORE_ID:"store_unit"},
     {BLOB_STORE_ID:"store_unit",VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC"},
     {BLOB_STORE_ID:"store_unit",VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC",BLOB_READ_WRITE_TOKEN:"  "},
   ])assert.ok(getLogoStorage(environment) instanceof VercelBlobLogoStorage);
