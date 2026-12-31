@@ -1,0 +1,32 @@
+# Dépendances et résultats de compilation
+/node_modules/
+/.next/
+/out/
+/build/
+/coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Variables locales et secrets ; seul le modèle est partageable
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa
+id_ed25519
+
+# Outils de déploiement et journaux locaux
+/.vercel/
+npm-debug.log*
+*.log
+.eslintcache
+
+# Recettes locales générées : rapports et captures conservés sur disque
+/artifacts/
+
+# Fichiers système
+.DS_Store
+Thumbs.db

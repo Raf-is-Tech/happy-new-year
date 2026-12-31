@@ -1,0 +1,24 @@
+.credit {
+  padding: var(--space-3) var(--gutter) var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+.credit p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--space-2);
+}
+
+.credit a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.credit a:hover { color: var(--color-accent-hover); text-decoration: underline; }

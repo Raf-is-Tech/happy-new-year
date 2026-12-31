@@ -1,0 +1,59 @@
+.experience { position: relative; isolation: isolate; }
+.year {
+  font-family: var(--font-family-display);
+  font-size: var(--celebration-year-size, var(--font-size-year));
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+  text-shadow: var(--shadow-year);
+  background-size: 220% 100%;
+}
+:global([data-phase="REVEAL"]) .year,
+:global([data-phase="CELEBRATION"]) .year,
+:global([data-content-visible="true"]) .year { animation: champagne-sheen 7s ease-in-out infinite; }
+.identity { display: grid; gap: var(--space-3); margin-block-end: var(--space-8); }
+.label {
+  color: var(--color-accent);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.message { max-inline-size: var(--reading-width); margin-inline: auto; }
+.title {
+  margin-block: 0 var(--space-6);
+  color: var(--color-text);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--tracking-tight);
+}
+.prose { color: var(--color-text); font-size: var(--font-size-base); }
+.prose p + p { margin-block-start: var(--space-5); }
+.signature { margin-block-start: var(--space-8); }
+.signatureName {
+  color: var(--color-champagne-light);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-brand);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
+}
+.representative { margin-block-start: var(--space-3); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.representative p + p { margin-block-start: var(--space-1); color: var(--color-text); font-size: var(--font-size-base); }
+:global([data-content-visible="true"]) .identity,
+:global([data-content-visible="true"]) .title,
+:global([data-content-visible="true"]) .prose,
+:global([data-content-visible="true"]) .signature { animation: greeting-arrival 0.9s var(--ease-standard) both; }
+:global([data-content-visible="true"]) .title { animation-delay: 0.55s; }
+:global([data-content-visible="true"]) .prose { animation-delay: 1.15s; }
+:global([data-content-visible="true"]) .signature { animation-delay: 1.95s; }
+:global([data-skipped="true"]) .identity, :global([data-skipped="true"]) .title,
+:global([data-skipped="true"]) .prose, :global([data-skipped="true"]) .signature { animation: none; }
+@keyframes champagne-sheen { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes greeting-arrival { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .year, .identity, .title, .prose, .signature { animation: none !important; opacity: 1; transform: none; }
+}

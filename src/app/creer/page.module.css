@@ -1,0 +1,10 @@
+.page { min-block-size: calc(100svh - 5rem); padding: var(--space-5) var(--gutter) var(--space-12); background: radial-gradient(ellipse at 85% 0, rgb(230 200 143 / 8%), transparent 45%); }
+.navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); max-inline-size: var(--content-width); margin-inline: auto; }
+.navigation a { display: inline-flex; align-items: center; min-block-size: 2.75rem; font-size: var(--font-size-sm); }
+.navigation span { font-family: var(--font-family-display); font-size: var(--font-size-xl); }
+.sheet { max-inline-size: 38rem; margin: var(--space-8) auto 0; }
+.header { display: grid; gap: var(--space-5); margin-block-end: var(--space-8); }
+.eyebrow { color: var(--color-accent); font-size: var(--font-size-sm); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.header h1 { font-size: var(--font-size-hero); line-height: var(--line-height-heading); letter-spacing: var(--tracking-tight); }
+.header > p:last-child { max-inline-size: 30rem; color: var(--color-text-secondary); }
+@media (min-width: 768px) { .sheet { margin-block-start: var(--space-12); padding: var(--space-8); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); } .header h1 { font-size: 4rem; } }

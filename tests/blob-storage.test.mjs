@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Buffer, File } from "node:buffer";
+import sharp from "sharp";
+import { loadSource } from "./helpers/load-source.mjs";
+
+const { Request, FormData, AbortSignal, AbortController, Response } = globalThis;
+const { VercelBlobLogoStorage } = loadSource("src/features/creation/server/vercel-blob-storage.ts");
+const { createLogoKey, getLogoStorage } = loadSource("src/features/creation/server/storage.ts");
+const { createValidationHandler } = loadSource("src/features/creation/server/validate.ts");
+const { processLogo } = loadSource("src/features/creation/server/process-logo.ts");
+const { submitPersonalization } = loadSource("src/features/creation/submit.ts");
+const png = await sharp({create:{width:32,height:16,channels:4,background:{r:200,g:140,b:70,alpha:.5}}}).png().toBuffer();
+const file = () => new File([png],"original.png",{type:"image/png"});
+const processed = await processLogo(file());
+const input = () => ({...processed,key:createLogoKey(),overwrite:false});
+const confirmation = key => ({pathname:key,url:"https://confirmed.public.blob.vercel-storage.com/"+key,contentType:"image/webp"});
+function request(logo=file()) {
+  const body=new FormData();body.append("name","Atelier de test");if(logo)body.append("logo",logo);
+  return new Request("https://example.test/api/creation/validate",{method:"POST",body});
+}
+
+test("Blob : adaptateur officiel actif uniquement avec un token serveur",()=>{
+  assert.equal(getLogoStorage(""),null);
+  assert.ok(getLogoStorage("UNIT_TEST_TOKEN") instanceof VercelBlobLogoStorage);
+});
+test("Blob : seuls les octets réencodés sont transmis, accès public et écrasement interdit",async()=>{
+  const value=input();let args;
+  const storage=new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async(...values)=>{args=values;return confirmation(value.key);});
+  const result=await storage.put(value);
+  assert.equal(args[0],value.key);assert.equal(args[1],processed.data);assert.notDeepEqual(args[1],png);
+  assert.equal(args[2].token,"UNIT_TEST_TOKEN");assert.equal(args[2].access,"public");assert.equal(args[2].contentType,"image/webp");
+  assert.equal(args[2].addRandomSuffix,false);assert.equal(args[2].allowOverwrite,false);assert.ok(args[2].abortSignal instanceof AbortSignal);
+  assert.deepEqual(result,{status:"stored",key:value.key,url:confirmation(value.key).url});
+});
+test("Blob : original, chemin client, dépassement et demande d’écrasement rejetés avant SDK",async()=>{
+  let calls=0;const storage=new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async()=>{calls++;});
+  for(const invalid of[{data:png,bytes:png.length},{key:"../../logo.webp"},{bytes:1_000_001},{overwrite:true},{contentType:"image/png"},{data:Buffer.alloc(0),bytes:0}]) {
+    await assert.rejects(storage.put({...input(),...invalid}),/invalide/);
+  }
+  assert.equal(calls,0);
+});
+test("Blob : résultat absent, URL privée/étrangère, clé ou type incohérents ne confirment rien",async()=>{
+  const value=input(),good=confirmation(value.key);
+  for(const result of[undefined,{}, {...good,url:undefined},{...good,url:"http://confirmed.public.blob.vercel-storage.com/"+value.key},
+    {...good,url:"https://example.test/"+value.key},{...good,url:"https://store.private.blob.vercel-storage.com/"+value.key},
+    {...good,url:good.url+"?token=secret"},{...good,pathname:createLogoKey()},{...good,contentType:"image/png"}]) {
+    await assert.rejects(new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async()=>result).put(value),/confirmation/);
+  }
+});
+test("API : aucune réponse de succès avant confirmation effective de l’adaptateur",async()=>{
+  let started,release;const began=new Promise(resolve=>{started=resolve;});const wait=new Promise(resolve=>{release=resolve;});let settled=false;
+  const storage=new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async key=>{started();await wait;return confirmation(key);});
+  const pending=createValidationHandler({storage})(request()).then(value=>{settled=true;return value;});
+  await began;assert.equal(settled,false);release();const result=await(await pending).json();
+  assert.equal(result.ok,true);assert.equal(result.pageCreated,false);assert.equal(result.data.logo.storage.url,confirmation(result.data.logo.storage.key).url);
+});
+test("API : panne, quota, conflit, délai et absence de confirmation ne produisent jamais de faux succès",async()=>{
+  for(const failure of["network","quota","conflict","timeout","missing-receipt"]) {
+    const storage=failure==="missing-receipt"?{put:async()=>undefined}:new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async()=>{throw new Error("SECRET_"+failure);});
+    const response=await createValidationHandler({storage})(request());assert.equal(response.status,503);
+    const result=await response.json();assert.equal(result.ok,false);assert.equal(result.error.code,"STORAGE_UNAVAILABLE");assert.ok(result.error.fields.logo);assert.equal("data"in result,false);assert.doesNotMatch(JSON.stringify(result),/SECRET_|UNIT_TEST_TOKEN/);
+  }
+});
+test("API : images invalides refusées sans aucun appel de stockage",async()=>{
+  let calls=0;const handler=createValidationHandler({storage:{put:async()=>{calls++;}}});
+  for(const bytes of[Buffer.alloc(0),Buffer.from("<svg/>"),png.subarray(0,33)]) {
+    const response=await handler(request(new File([bytes],"fake.png",{type:"image/png"})));assert.equal(response.status,422);assert.equal((await response.json()).ok,false);
+  }
+  assert.equal(calls,0);
+});
+test("Client : URL confirmée conservée, succès avec logo non enregistré ou URL absente refusé",async()=>{
+  const key=createLogoKey(),data={name:"Atelier",logo:{format:"webp",contentType:"image/webp",width:32,height:16,bytes:100,storage:{status:"stored",key,url:confirmation(key).url}}};
+  const send=storage=>submitPersonalization({name:"Atelier"},new AbortController().signal,async()=>Response.json({ok:true,status:"validated",pageCreated:false,data:{...data,logo:{...data.logo,storage}}}));
+  assert.equal((await send(data.logo.storage)).data.logo.storage.url,confirmation(key).url);
+  for(const storage of[{status:"unavailable"},{status:"stored",key},{status:"stored",key,url:"javascript:alert(1)"}]) await assert.rejects(send(storage),/indisponible/);
+});

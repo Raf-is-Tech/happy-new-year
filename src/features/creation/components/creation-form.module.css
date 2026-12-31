@@ -1,0 +1,24 @@
+.form { min-inline-size: 0; }
+.fields { display: grid; gap: var(--space-8); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.nameField { display: grid; gap: var(--space-3); min-inline-size: 0; }
+.nameField label { font-weight: var(--font-weight-semibold); }
+.required { margin-inline-start: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); }
+.nameField input {
+  min-inline-size: 0; inline-size: 100%; min-block-size: var(--control-height); padding: var(--space-3) var(--space-4);
+  color: var(--color-text); background: var(--color-background); border: var(--border-width) solid var(--color-border-interactive);
+  border-radius: var(--radius-sm); font: inherit; font-size: var(--font-size-base);
+}
+.nameField input::placeholder { color: var(--color-text-muted); opacity: 1; }
+.nameField input[aria-invalid="true"] { border-color: var(--color-error); }
+.nameHint { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.error { color: var(--color-error); font-size: var(--font-size-sm); }
+.actions { display: grid; gap: var(--space-3); }
+.actions button { inline-size: 100%; }
+.help { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.progress { margin-block-start: var(--space-5); color: var(--color-accent); font-size: var(--font-size-sm); }
+.notice { display: grid; gap: var(--space-3); margin-block-start: var(--space-8); padding: var(--space-5); border-inline-start: 2px solid var(--color-accent); background: var(--color-background); }
+.notice h2 { font-size: var(--font-size-xl); line-height: var(--line-height-heading); }
+.notice p { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.notice strong { color: var(--color-text); }
+.notice a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .2em; }
+@media (forced-colors: active) { .nameField input { border-color: ButtonText; } .notice { border-color: CanvasText; } }

@@ -1,0 +1,22 @@
+.picker { display: grid; gap: var(--space-3); min-inline-size: 0; }
+.label { font-weight: var(--font-weight-semibold); }
+.label span { margin-inline-start: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); }
+.help, .status { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.input {
+  inline-size: 100%; min-inline-size: 0; min-block-size: var(--control-height);
+  padding: var(--space-3); border: var(--border-width) solid var(--color-border-interactive);
+  border-radius: var(--radius-sm); background: var(--color-background); color: var(--color-text-secondary);
+  font: inherit; font-size: var(--font-size-base); cursor: pointer;
+}
+.input::file-selector-button {
+  min-block-size: 2.75rem; max-inline-size: 100%; margin-inline-end: var(--space-3);
+  padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-border-interactive);
+  border-radius: var(--radius-sm); background: var(--color-surface-raised); color: var(--color-text);
+  font: inherit; cursor: pointer; white-space: normal;
+}
+.input[aria-invalid="true"] { border-color: var(--color-error); }
+.preview { display: grid; place-items: center; min-block-size: 10rem; padding: var(--space-4); border-radius: var(--radius-sm); background: var(--color-logo-surface); }
+.image { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 10rem; object-fit: contain; }
+.picker > button { justify-self: start; }
+.error { color: var(--color-error); font-size: var(--font-size-sm); }
+@media (forced-colors: active) { .input, .input::file-selector-button { border-color: ButtonText; } }

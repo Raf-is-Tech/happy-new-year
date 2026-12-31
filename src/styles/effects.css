@@ -1,0 +1,66 @@
+@layer utilities {
+  .night-gradient {
+    background: var(--gradient-night);
+  }
+
+  .champagne-text {
+    color: var(--color-accent);
+    background: var(--gradient-champagne);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Décors statiques, sans timer, filtre flou ou calcul à chaque image. */
+  .light-halo {
+    position: absolute;
+    inset: 35% 5% -20%;
+    pointer-events: none;
+    background: var(--gradient-halo);
+  }
+
+  .light-field {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 8% 30%, var(--color-accent) 1px, transparent 1.5px),
+      radial-gradient(circle at 20% 72%, var(--color-accent) 1px, transparent 1.5px),
+      radial-gradient(circle at 32% 10%, var(--color-accent) 1px, transparent 1.5px),
+      radial-gradient(circle at 44% 86%, var(--color-accent) 1px, transparent 1.5px),
+      radial-gradient(circle at 63% 18%, var(--color-accent) 1px, transparent 1.5px),
+      radial-gradient(circle at 76% 70%, var(--color-accent) 1px, transparent 1.5px),
+      radial-gradient(circle at 90% 22%, var(--color-accent) 1px, transparent 1.5px),
+      radial-gradient(circle at 96% 88%, var(--color-accent) 1px, transparent 1.5px);
+    opacity: 0.45;
+  }
+
+  .firework {
+    position: absolute;
+    inline-size: clamp(5rem, 15vw, 12rem);
+    aspect-ratio: 1;
+    pointer-events: none;
+    background: repeating-conic-gradient(from 7deg, var(--color-champagne) 0deg 0.7deg, transparent 0.7deg 15deg);
+    mask-image: radial-gradient(circle, transparent 16%, black 17% 30%, transparent 31% 35%, black 36% 46%, transparent 47%);
+    opacity: 0.4;
+  }
+
+  .champagne-reflection {
+    border-block-start: var(--border-width) solid transparent;
+    border-image: linear-gradient(90deg, transparent, var(--color-accent), transparent) 1;
+    box-shadow: var(--shadow-glow);
+  }
+
+  @media (forced-colors: active) {
+    .champagne-text {
+      color: CanvasText;
+      background: none;
+      -webkit-text-fill-color: currentColor;
+    }
+
+    .light-halo,
+    .light-field,
+    .firework {
+      display: none;
+    }
+  }
+}

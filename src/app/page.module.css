@@ -1,0 +1,50 @@
+.home { position: relative; }
+.navigation { position: absolute; z-index: 9; inset-block-start: var(--space-5); inset-inline: var(--gutter); display: flex; justify-content: flex-end; }
+.introBrand, .brand {
+  color: var(--color-text);
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
+}
+.introBrand { font-size: 2.5rem; }
+.brand { font-size: var(--font-size-brand); margin-block-end: var(--space-6); }
+.title {
+  margin-block-end: var(--space-6);
+  color: var(--color-text);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--tracking-tight);
+}
+.description { max-inline-size: var(--reading-width); margin-inline: auto; font-size: var(--font-size-base); }
+.description p + p { margin-block-start: var(--space-5); }
+.availability { margin-block-start: var(--space-8); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+:global([data-content-visible="true"]) .brand,
+:global([data-content-visible="true"]) .title,
+:global([data-content-visible="true"]) .description,
+:global([data-content-visible="true"]) .availability {
+  animation: home-arrival 0.9s var(--ease-standard) both;
+  animation-play-state: var(--celebration-play-state, paused);
+}
+:global([data-content-visible="true"]) .title { animation-delay: 0.55s; }
+:global([data-content-visible="true"]) .description { animation-delay: 1.15s; }
+:global([data-content-visible="true"]) .availability { animation-delay: 1.95s; }
+:global([data-skipped="true"]) .brand, :global([data-skipped="true"]) .title,
+:global([data-skipped="true"]) .description, :global([data-skipped="true"]) .availability { animation: none; }
+.notFound {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-6);
+  min-block-size: calc(100svh - 5rem);
+  padding: var(--space-12) var(--gutter);
+  text-align: center;
+}
+.notFound .brand { margin: 0; }
+.notFound h1 { font-size: var(--font-size-heading); line-height: var(--line-height-heading); }
+@keyframes home-arrival { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
+@media (min-width: 640px) { .introBrand { font-size: 4rem; } }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .brand, .title, .description, .availability { animation: none !important; opacity: 1; transform: none; }
+}

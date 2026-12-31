@@ -1,0 +1,42 @@
+.identity {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  min-inline-size: 0;
+  text-align: center;
+}
+
+.logoFrame {
+  display: grid;
+  place-items: center;
+  inline-size: min(100%, 12rem);
+  block-size: 8rem;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border-interactive);
+  border-radius: var(--radius-sm);
+  background: var(--color-logo-surface);
+}
+
+.logo {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+}
+
+.name {
+  max-inline-size: var(--reading-width);
+  min-inline-size: 0;
+  color: var(--color-text);
+  font-family: var(--font-family-display);
+  font-size: var(--identity-name-size, var(--font-size-brand));
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@media (forced-colors: active) {
+  .logoFrame { background: Canvas; }
+}

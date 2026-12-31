@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+@import "../styles/effects.css";
+
+@theme inline {
+  --color-background: var(--color-night);
+  --color-foreground: var(--color-ivory);
+  --color-brand: var(--color-accent);
+  --font-sans: var(--font-family-body);
+  --font-display: var(--font-family-display);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-block-start: var(--space-8);
+    background: var(--color-background);
+  }
+
+  body {
+    margin: 0;
+    color: var(--color-text);
+    background: var(--color-background);
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-body);
+    overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-family-display);
+    font-weight: var(--font-weight-medium);
+    text-wrap: balance;
+  }
+
+  a {
+    color: var(--color-accent);
+    text-underline-offset: 0.25em;
+    text-decoration-thickness: var(--border-width);
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  a:hover { color: var(--color-accent-hover); }
+
+  button {
+    min-block-size: var(--control-height);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:disabled { cursor: not-allowed; }
+
+  :focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+
+  :target { scroll-margin-block-start: var(--space-8); }
+
+  ::selection {
+    color: var(--color-on-accent);
+    background: var(--color-selection);
+  }
+}
+
+@layer utilities {
+  .skip-link {
+    position: fixed;
+    z-index: 20;
+    inset-block-start: var(--space-4);
+    inset-inline-start: var(--space-4);
+    max-inline-size: calc(100% - 2 * var(--space-4));
+    padding: var(--space-3) var(--space-5);
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+    border-radius: var(--radius-sm);
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html, html:focus-within { scroll-behavior: auto; }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
