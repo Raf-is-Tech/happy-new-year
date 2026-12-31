@@ -6,17 +6,18 @@ import type { LogoStorage } from "./storage";
 
 /** Seul le résultat WebP du processeur serveur entre dans cet adaptateur. */
 export class VercelBlobLogoStorage implements LogoStorage {
-  constructor(private readonly token: string, private readonly upload: typeof put = put) {}
+  constructor(private readonly upload: typeof put = put) {}
 
   async put(input: ProcessedLogo & { key: string; overwrite: false }): Promise<StoredLogo> {
-    if (!this.token || input.overwrite !== false || input.format !== "webp" || input.contentType !== "image/webp" ||
+    // Le SDK possède un repli statique implicite : l’interdire, même si la configuration change après la création de l’adaptateur.
+    if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) throw new Error("Le stockage accepte exclusivement OIDC. Retirez la configuration statique.");
+    if (input.overwrite !== false || input.format !== "webp" || input.contentType !== "image/webp" ||
       input.bytes !== input.data.length || input.bytes === 0 || input.bytes > outputLimits.bytes ||
       input.data.toString("ascii", 0, 4) !== "RIFF" || input.data.toString("ascii", 8, 12) !== "WEBP" ||
       !isLogoKey(input.key)) {
       throw new Error("Résultat WebP ou clé de stockage invalide.");
     }
     const result = await this.upload(input.key, input.data, {
-      token: this.token,
       access: "public",
       contentType: "image/webp",
       addRandomSuffix: false,

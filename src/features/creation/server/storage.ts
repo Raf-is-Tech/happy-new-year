@@ -10,7 +10,11 @@ export interface LogoStorage {
 }
 export function createLogoKey() { return "2026-2027/" + randomUUID() + ".webp"; }
 
-/** Pas de repli local ou OIDC implicite : seul ce token serveur active Blob. */
-export function getLogoStorage(token = process.env.BLOB_READ_WRITE_TOKEN): LogoStorage | null {
-  return token?.trim() ? new VercelBlobLogoStorage(token.trim()) : null;
+type LogoStorageEnvironment = Readonly<Record<string, string | undefined>>;
+
+/** OIDC exclusivement : refuser une configuration statique plutôt que laisser le SDK y basculer. */
+export function getLogoStorage(environment: LogoStorageEnvironment = process.env): LogoStorage | null {
+  const oidcAvailable = !!environment.BLOB_STORE_ID?.trim() && !!environment.VERCEL_OIDC_TOKEN?.trim();
+  const staticTokenAvailable = !!environment.BLOB_READ_WRITE_TOKEN?.trim();
+  return oidcAvailable && !staticTokenAvailable ? new VercelBlobLogoStorage() : null;
 }

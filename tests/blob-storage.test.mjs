@@ -20,21 +20,28 @@ function request(logo=file()) {
   return new Request("https://example.test/api/creation/validate",{method:"POST",body});
 }
 
-test("Blob : adaptateur officiel actif uniquement avec un token serveur",()=>{
-  assert.equal(getLogoStorage(""),null);
-  assert.ok(getLogoStorage("UNIT_TEST_TOKEN") instanceof VercelBlobLogoStorage);
+test("Blob : OIDC exclusivement, configurations incomplètes ou statiques refusées",()=>{
+  for(const environment of[{}, {BLOB_STORE_ID:"store_unit"},{VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC"},{BLOB_STORE_ID:" ",VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC"},{BLOB_READ_WRITE_TOKEN:"  "},
+    {BLOB_READ_WRITE_TOKEN:"UNIT_TEST_STATIC_FORBIDDEN"},
+    {BLOB_STORE_ID:"store_unit",VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC",BLOB_READ_WRITE_TOKEN:"UNIT_TEST_STATIC_FORBIDDEN"},
+  ])assert.equal(getLogoStorage(environment),null);
+  for(const environment of[
+    {BLOB_STORE_ID:"store_unit",VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC"},
+    {BLOB_STORE_ID:"store_unit",VERCEL_OIDC_TOKEN:"UNIT_TEST_OIDC",BLOB_READ_WRITE_TOKEN:"  "},
+  ])assert.ok(getLogoStorage(environment) instanceof VercelBlobLogoStorage);
 });
 test("Blob : seuls les octets réencodés sont transmis, accès public et écrasement interdit",async()=>{
   const value=input();let args;
-  const storage=new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async(...values)=>{args=values;return confirmation(value.key);});
+  const storage=new VercelBlobLogoStorage(async(...values)=>{args=values;return confirmation(value.key);});
   const result=await storage.put(value);
   assert.equal(args[0],value.key);assert.equal(args[1],processed.data);assert.notDeepEqual(args[1],png);
-  assert.equal(args[2].token,"UNIT_TEST_TOKEN");assert.equal(args[2].access,"public");assert.equal(args[2].contentType,"image/webp");
+  for(const option of["token","oidcToken","storeId"])assert.equal(option in args[2],false,"La résolution des identifiants est laissée au SDK");
+  assert.equal(args[2].access,"public");assert.equal(args[2].contentType,"image/webp");
   assert.equal(args[2].addRandomSuffix,false);assert.equal(args[2].allowOverwrite,false);assert.ok(args[2].abortSignal instanceof AbortSignal);
   assert.deepEqual(result,{status:"stored",key:value.key,url:confirmation(value.key).url});
 });
 test("Blob : original, chemin client, dépassement et demande d’écrasement rejetés avant SDK",async()=>{
-  let calls=0;const storage=new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async()=>{calls++;});
+  let calls=0;const storage=new VercelBlobLogoStorage(async()=>{calls++;});
   for(const invalid of[{data:png,bytes:png.length},{key:"../../logo.webp"},{bytes:1_000_001},{overwrite:true},{contentType:"image/png"},{data:Buffer.alloc(0),bytes:0}]) {
     await assert.rejects(storage.put({...input(),...invalid}),/invalide/);
   }
@@ -45,19 +52,19 @@ test("Blob : résultat absent, URL privée/étrangère, clé ou type incohérent
   for(const result of[undefined,{}, {...good,url:undefined},{...good,url:"http://confirmed.public.blob.vercel-storage.com/"+value.key},
     {...good,url:"https://example.test/"+value.key},{...good,url:"https://store.private.blob.vercel-storage.com/"+value.key},
     {...good,url:good.url+"?token=secret"},{...good,pathname:createLogoKey()},{...good,contentType:"image/png"}]) {
-    await assert.rejects(new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async()=>result).put(value),/confirmation/);
+    await assert.rejects(new VercelBlobLogoStorage(async()=>result).put(value),/confirmation/);
   }
 });
 test("API : aucune réponse de succès avant confirmation effective de l’adaptateur",async()=>{
   let started,release;const began=new Promise(resolve=>{started=resolve;});const wait=new Promise(resolve=>{release=resolve;});let settled=false;
-  const storage=new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async key=>{started();await wait;return confirmation(key);});
+  const storage=new VercelBlobLogoStorage(async key=>{started();await wait;return confirmation(key);});
   const pending=createValidationHandler({storage})(request()).then(value=>{settled=true;return value;});
   await began;assert.equal(settled,false);release();const result=await(await pending).json();
   assert.equal(result.ok,true);assert.equal(result.pageCreated,false);assert.equal(result.data.logo.storage.url,confirmation(result.data.logo.storage.key).url);
 });
 test("API : panne, quota, conflit, délai et absence de confirmation ne produisent jamais de faux succès",async()=>{
   for(const failure of["network","quota","conflict","timeout","missing-receipt"]) {
-    const storage=failure==="missing-receipt"?{put:async()=>undefined}:new VercelBlobLogoStorage("UNIT_TEST_TOKEN",async()=>{throw new Error("SECRET_"+failure);});
+    const storage=failure==="missing-receipt"?{put:async()=>undefined}:new VercelBlobLogoStorage(async()=>{throw new Error("SECRET_"+failure);});
     const response=await createValidationHandler({storage})(request());assert.equal(response.status,503);
     const result=await response.json();assert.equal(result.ok,false);assert.equal(result.error.code,"STORAGE_UNAVAILABLE");assert.ok(result.error.fields.logo);assert.equal("data"in result,false);assert.doesNotMatch(JSON.stringify(result),/SECRET_|UNIT_TEST_TOKEN/);
   }

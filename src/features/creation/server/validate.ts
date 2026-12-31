@@ -11,7 +11,7 @@ function response(payload: ValidationResponse, status = 200, retry = false) {
 }
 
 /** Garde de concurrence locale réelle ; ne remplace pas une limitation WAF globale. */
-export function createValidationHandler({ processor = processLogo, storage = getLogoStorage(), enabled = () => process.env.HNY_VALIDATION_ENABLED !== "false" }:
+export function createValidationHandler({ processor = processLogo, storage, enabled = () => process.env.HNY_VALIDATION_ENABLED !== "false" }:
   { processor?: typeof processLogo; storage?: LogoStorage | null; enabled?: () => boolean } = {}) {
   let active = 0;
   return async function validate(request: Request): Promise<Response> {
@@ -26,13 +26,15 @@ export function createValidationHandler({ processor = processLogo, storage = get
       let logo: ValidatedLogo | null = null;
       if (input.logo) {
         const processed = await processor(input.logo);
-        if (!storage) {
+        // Résolution par requête : ne pas figer l’état OIDC lors du chargement du module.
+        const logoStorage = storage === undefined ? getLogoStorage() : storage;
+        if (!logoStorage) {
           const message = "L’enregistrement des logos n’est pas configuré. Réessayez plus tard ou retirez le logo pour continuer sans logo.";
           throw new ProcessingError(503, "STORAGE_NOT_CONFIGURED", message, { logo: message });
         }
         const key = createLogoKey();
         try {
-          const stored = await storage.put({ ...processed, key, overwrite: false });
+          const stored = await logoStorage.put({ ...processed, key, overwrite: false });
           if (!isStoredLogo(stored, key)) throw new Error("Confirmation de stockage absente ou invalide.");
           logo = { format: processed.format, contentType: processed.contentType, width: processed.width, height: processed.height, bytes: processed.bytes, storage: stored };
         } catch {

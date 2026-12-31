@@ -97,7 +97,7 @@ test("Plafond ferme de 1 Mo : refus plutôt que dégradation excessive du logo",
   await assert.rejects(processLogo(logo(noisy,"image/jpeg")),error=>error.status===422&&error.code==="LOGO_OUTPUT_TOO_LARGE");
 });
 test("API : sans token, logo refusé explicitement et parcours sans logo disponible",async()=>{
-  assert.equal(getLogoStorage(""),null);assert.equal(getLogoStorage("  "),null);
+  assert.equal(getLogoStorage({}),null);assert.equal(getLogoStorage({BLOB_READ_WRITE_TOKEN:"  "}),null);
   const handler=createValidationHandler({storage:null});
   const response=await handler(request("Atelier",logo()));assert.equal(response.status,503);const result=await response.json();
   assert.equal(result.ok,false);assert.equal(result.error.code,"STORAGE_NOT_CONFIGURED");assert.match(result.error.fields.logo,/pas configuré/);assert.equal("data"in result,false);
