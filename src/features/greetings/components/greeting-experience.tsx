@@ -3,13 +3,13 @@ import { EstablishmentIdentity, type EstablishmentIdentityProps } from "./establ
 import { CelebrationFireworks } from "./celebration-fireworks";
 import styles from "./greeting-experience.module.css";
 
-export type GreetingExperienceProps = EstablishmentIdentityProps & { representative?: string };
+export type GreetingExperienceProps = EstablishmentIdentityProps & { representative?: string; representativeRole?: string };
 
 export function CelebrationYear() {
   return <p className={styles.year + " champagne-text"}><span className="sr-only">Année </span>{greetingContent.year}</p>;
 }
 
-export function GreetingExperience({ name, logo, representative }: GreetingExperienceProps) {
+export function GreetingExperience({ name, logo, representative, representativeRole }: GreetingExperienceProps) {
   return (
     <article className={styles.experience} aria-label="Vœux de nouvelle année">
       <CelebrationFireworks
@@ -27,7 +27,7 @@ export function GreetingExperience({ name, logo, representative }: GreetingExper
           </div>
           <footer className={styles.signature}>
             <p className={styles.signatureName}>{name}</p>
-            {representative ? <div className={styles.representative}><p>Représenté par</p><p>{representative}</p></div> : null}
+            {representative ? <div className={styles.representative}><p>Représenté par</p><p>{representative}</p>{representativeRole ? <p>{representativeRole}</p> : null}</div> : null}
           </footer>
         </div>
       </CelebrationFireworks>

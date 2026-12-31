@@ -1,4 +1,7 @@
-export type FieldErrors = { name?: string; logo?: string };
+import type { CreatedGreeting } from "../greetings/link";
+import type { GreetingRepresentative } from "../greetings/representative";
+
+export type FieldErrors = { name?: string; logo?: string; representativeName?: string; representativeRole?: string };
 export type StoredLogo = { status: "stored"; key: string; url: string };
 export function isLogoKey(key: string): boolean {
   return /^2026-2027\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/.test(key);
@@ -27,9 +30,10 @@ export type ValidatedLogo = {
 };
 export type ValidationSuccess = {
   ok: true;
-  status: "validated";
-  data: { name: string; logo: ValidatedLogo | null };
-  pageCreated: false;
+  status: "created";
+  data: { name: string; logo: ValidatedLogo | null; representative?: GreetingRepresentative };
+  greeting: CreatedGreeting;
+  pageCreated: true;
 };
 export type ValidationFailure = { ok: false; error: { code: string; message: string; fields?: FieldErrors } };
 export type ValidationResponse = ValidationSuccess | ValidationFailure;

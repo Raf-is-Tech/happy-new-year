@@ -1,0 +1,15 @@
+.share { display: grid; gap: var(--space-4); min-inline-size: 0; }
+.preview { min-inline-size: 0; padding: var(--space-5); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); }
+.caption { margin-block-end: var(--space-3); color: var(--color-accent); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+.message { color: var(--color-text); white-space: pre-line; overflow-wrap: anywhere; }
+.hint { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.preview .hint { margin-block-start: var(--space-3); }
+.actions { display: grid; gap: var(--space-3); min-inline-size: 0; }
+.actions > * { inline-size: 100%; }
+.status { min-block-size: 1.75em; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.details { min-inline-size: 0; }
+.details summary { display: list-item; min-block-size: 2.75rem; padding-block: var(--space-3); color: var(--color-accent); cursor: pointer; }
+.details label { display: block; margin-block: var(--space-3); font-size: var(--font-size-sm); }
+.link { display: block; inline-size: 100%; min-inline-size: 0; padding: var(--space-3); border: var(--border-width) solid var(--color-border-interactive); border-radius: var(--radius-sm); background: var(--color-background); color: var(--color-text); font: inherit; font-size: var(--font-size-sm); overflow-wrap: anywhere; resize: vertical; }
+@media (min-width: 640px) { .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (forced-colors: active) { .preview, .link { border-color: CanvasText; } }

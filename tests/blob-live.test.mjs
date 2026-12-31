@@ -5,9 +5,10 @@ import process from "node:process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import nextEnv from "@next/env";
-import { head, del, BlobNotFoundError } from "@vercel/blob";
+import { head, BlobNotFoundError } from "@vercel/blob";
 import sharp from "sharp";
 import { loadSource } from "./helpers/load-source.mjs";
+import { createTestValidationHandler, signingEnvironment, testNow } from "./helpers/greeting-signing.mjs";
 
 const { Request, FormData, AbortSignal, Headers, URL } = globalThis;
 nextEnv.loadEnvConfig(process.cwd(),true,{info(){},error(){}});
@@ -17,15 +18,15 @@ const confirmedLiveTest=process.env.HNY_BLOB_LIVE_TEST==="true";
 const skip=!storage?"Configuration OIDC exclusive absente ou invalide : aucun upload réel effectué":!confirmedLiveTest?"Recette distante à activer explicitement avec HNY_BLOB_LIVE_TEST=true":"";
 
 test("Blob réel : API, URL publique, octets WebP, anti-écrasement et nettoyage du seul fichier de test",{skip:skip||false,timeout:90_000},async t=>{
-  const { createValidationHandler }=loadSource("src/features/creation/server/validate.ts");
   const { processLogo }=loadSource("src/features/creation/server/process-logo.ts");
   const { isStoredLogo }=loadSource("src/features/creation/contract.ts");
+  const { verifyGreetingToken }=loadSource("src/features/greetings/server/signed-greeting.ts");
   const image=await sharp({create:{width:32,height:16,channels:4,background:{r:180,g:120,b:60,alpha:.5}}}).png().toBuffer();
   const file=new File([image],"recette.png",{type:"image/png"});
   const processed=await processLogo(file);
   const body=new FormData();body.append("name","Recette technique Blob");body.append("logo",file);
   let stored;
-  const report={authentication:"OIDC",staticTokenPresent:!!process.env.BLOB_READ_WRITE_TOKEN?.trim(),providerRequests:[],uploadConfirmed:false,httpStatus:null,webpValid:false,bytesMatch:false,uuidValid:false,overwriteRejected:false,cleanupConfirmed:false,absenceAfterCleanupConfirmed:false};
+  const report={authentication:"OIDC",staticTokenPresent:!!process.env.BLOB_READ_WRITE_TOKEN?.trim(),providerRequests:[],creationHttpStatus:null,creationErrorCode:null,uploadConfirmed:false,linkSignedAndVerified:false,httpStatus:null,webpValid:false,bytesMatch:false,uuidValid:false,overwriteRejected:false,cleanupConfirmed:false,absenceAfterCleanupConfirmed:false};
   const originalFetch=globalThis.fetch;
   // Observation uniquement : chaque requête passe au vrai fetch, sans réponse simulée.
   globalThis.fetch=async(url,options)=>{
@@ -44,7 +45,7 @@ test("Blob réel : API, URL publique, octets WebP, anti-écrasement et nettoyage
   t.after(async()=>{
     try {
       if(stored){
-        await del(stored.url,{abortSignal:AbortSignal.timeout(15_000)});report.cleanupConfirmed=true;
+        await storage.remove(stored);report.cleanupConfirmed=true;
         try{await head(stored.url,{abortSignal:AbortSignal.timeout(15_000)});}
         catch(error){if(error instanceof BlobNotFoundError)report.absenceAfterCleanupConfirmed=true;else throw error;}
         t.diagnostic("Suppression du seul UUID de recette confirmée par Blob ; le cache public peut subsister.");
@@ -58,10 +59,12 @@ test("Blob réel : API, URL publique, octets WebP, anti-écrasement et nettoyage
   });
   try {
     assert.equal(report.staticTokenPresent,false);
-    const response=await createValidationHandler({storage})(new Request("https://example.test/api/creation/validate",{method:"POST",body}));
-    const result=await response.json();assert.equal(response.status,200);assert.equal(result.ok,true);assert.equal(result.pageCreated,false);
+    const response=await createTestValidationHandler({storage},process.env.BLOB_STORE_ID?.replace(/^store_/,""))(new Request("https://example.test/api/creation/validate",{method:"POST",body}));
+    const result=await response.json();report.creationHttpStatus=response.status;report.creationErrorCode=/^[A-Z_]+$/.test(result.error?.code||"")?result.error.code:null;assert.equal(response.status,200);assert.equal(result.ok,true);assert.equal(result.pageCreated,true);
     stored=result.data.logo.storage;assert.ok(isStoredLogo(stored));
     report.uploadConfirmed=true;report.uuidValid=/^2026-2027\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/.test(stored.key);assert.equal(report.uuidValid,true);
+    const signed=verifyGreetingToken(new URL(result.greeting.url).pathname.slice("/voeux/".length),signingEnvironment(process.env.BLOB_STORE_ID?.replace(/^store_/,"")),testNow);
+    report.linkSignedAndVerified=signed.name===result.data.name&&signed.logo===stored.url;assert.equal(report.linkSignedAndVerified,true);
     assert.equal(new URL(stored.url).hostname,process.env.BLOB_STORE_ID.replace(/^store_/,"").toLowerCase()+".public.blob.vercel-storage.com");
     t.diagnostic("URL publique réellement confirmée par Blob (valeur non affichée).");
     const metadata=await head(stored.url,{abortSignal:AbortSignal.timeout(15_000)});

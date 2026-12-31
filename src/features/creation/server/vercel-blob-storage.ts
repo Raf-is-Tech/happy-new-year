@@ -1,12 +1,18 @@
 import "server-only";
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 import { isLogoKey, isStoredLogo, type StoredLogo } from "../contract";
 import { outputLimits, type ProcessedLogo } from "./process-logo";
 import type { LogoStorage } from "./storage";
 
 /** Seul le résultat WebP du processeur serveur entre dans cet adaptateur. */
 export class VercelBlobLogoStorage implements LogoStorage {
-  constructor(private readonly upload: typeof put = put) {}
+  constructor(private readonly upload: typeof put = put, private readonly deleteBlob: typeof del = del) {}
+
+  /** Compensation du seul objet confirmé pendant la requête ; aucune suppression par préfixe. */
+  async remove(logo: StoredLogo): Promise<void> {
+    if (process.env.BLOB_READ_WRITE_TOKEN?.trim() || !isStoredLogo(logo)) throw new Error("Suppression de logo non autorisée.");
+    await this.deleteBlob(logo.url, { abortSignal: AbortSignal.timeout(10_000) });
+  }
 
   async put(input: ProcessedLogo & { key: string; overwrite: false }): Promise<StoredLogo> {
     // Le SDK possède un repli statique implicite : l’interdire, même si la configuration change après la création de l’adaptateur.

@@ -18,7 +18,7 @@ Les exigences **EF** et règles **RM** traduisent les décisions du propriétair
 | EF05 | Personnaliser automatiquement une expérience graphique commune. | Deux établissements ont la même composition et les mêmes effets, adaptés à leur nom et logo éventuel. |
 | EF06 | Générer automatiquement le message de vœux à partir d’un contenu éditorial préparé. | Aucun champ de rédaction libre n’est demandé ; le contenu approuvé est utilisé, sans IA générative obligatoire. |
 | EF07 | Remettre un lien unique vers les vœux créés. | Le lien conserve la personnalisation lors d’une ouverture depuis un autre appareil et après redémarrage de l’environnement applicatif, pendant la durée de service retenue. |
-| EF08 | Permettre au professionnel de partager le lien. | Le lien peut être récupéré et utilisé sur WhatsApp ou un autre canal sans transmission de contacts au service. |
+| EF08 | Permettre au professionnel de partager le lien. | Après confirmation serveur, copie de l’URL exacte, action WhatsApp préremplie et partage natif compatible ; sélection manuelle si le presse-papiers manque ou refuse. Annulation et erreur de partage conservent le lien, aucune confirmation d’envoi fictive. Aucune transmission de contacts au service. |
 | EF09 | Permettre une consultation publique. | Le destinataire ouvre les vœux sans session, compte, inscription ou authentification. |
 | EF10 | Vérifier l’intégrité des données transportées par le lien. | Des données modifiées ou une signature invalide sont refusées avant affichage personnalisé. |
 | EF11 | Garantir un stockage externe persistant des logos acceptés. | Une image reste accessible indépendamment du stockage temporaire d’une instance applicative. |
@@ -26,6 +26,7 @@ Les exigences **EF** et règles **RM** traduisent les décisions du propriétair
 | EF13 | Permettre la suspension globale de la campagne par l’exploitant. | Après activation et propagation de la configuration, les nouvelles créations ou toute la consultation sont bloquées selon le mode choisi ; aucun tableau de bord utilisateur. |
 | EF14 | Prévoir signalement, traitement et retrait des contenus. | Un canal opérationnel et une procédure documentée existent ; les limites du retrait individuel sans registre sont explicites. |
 | EF15 | Informer sur la confidentialité et maîtriser l’indexation. | Informations accessibles, absence de suivi publicitaire et de collecte de contacts ; politique appliquée aux pages publiques et erreurs. |
+| EF16 | Ajouter une signature publique facultative du responsable (A09-D). | Nom et fonction sont validés puis signés ; ils apparaissent dans la signature finale. Un nom sans fonction est accepté, une fonction seule demande un nom. Les liens antérieurs restent consultables sans ce bloc. |
 
 L’unicité de EF07 distingue les créations ; elle ne garantit pas un nom d’établissement exclusif ni un lien court. La méthode de génération est proposée dans le document 04 et reste soumise à A02.
 
@@ -35,7 +36,7 @@ L’unicité de EF07 distingue les créations ; elle ne garantit pas un nom d’
 | --- | --- | --- |
 | RM01 | Gratuité d’accès. | Aucun paiement ni abonnement n’intervient dans le parcours. |
 | RM02 | Absence d’identité utilisateur gérée. | Aucun compte, mot de passe, adresse de récupération ou contrôle d’accès utilisateur. |
-| RM03 | Saisie minimale. | Seuls le nom obligatoire et le logo facultatif constituent les données d’entrée du professionnel. |
+| RM03 | Saisie minimale. | Le nom d’établissement reste le seul champ obligatoire. Le logo, le nom du responsable et sa fonction sont facultatifs ; la fonction complète un nom. Extension A09-D après P03.4. |
 | RM04 | Une seule expérience graphique. | Aucun catalogue, choix de thème ou outil de composition. |
 | RM05 | Aucune base de données en V1. | Aucun enregistrement de pages, profils, contacts ou correspondances de liens courts. |
 | RM06 | Aucune gestion de clientèle. | Aucun CRM, tableau de bord ou import de destinataires. |
@@ -58,7 +59,7 @@ L’unicité de EF07 distingue les créations ; elle ne garantit pas un nom d’
 | EP05 | Limitation et protection contre les répétitions confirmées par P01.1. | Limites appliquées avant traitement coûteux, sans base ajoutée ; mécanisme et seuils A05-V, aucune promesse de compteur global atomique. |
 | EP06 | Compatibilité des anciens liens confirmée par P01.1. | Versions, clés, domaine et logos préservés pendant la conservation ; quota épuisé ou retrait exceptionnel peuvent empêcher la disponibilité. |
 
-Les objectifs d’accessibilité et de performance sont **validés** par P01.1 et centralisés dans [06 — Qualité et déploiement](06-QUALITY-AND-DEPLOYMENT.md). Leur atteinte reste à mesurer. Les seuils d’import et l’échéance du 28 février 2027 conservent le statut de propositions A03-V/A04-V.
+Les objectifs d’accessibilité et de performance sont **validés** par P01.1 et centralisés dans [06 — Qualité et déploiement](06-QUALITY-AND-DEPLOYMENT.md). Leur atteinte reste à mesurer. L’échéance A04-E est confirmée en P03.3 : **28 février 2027 à 23:59:59 inclus, Africa/Porto-Novo**, soit `2027-02-28T22:59:59Z`, refus à tout instant strictement postérieur. Les vérifications d’exploitation et de suppression A04-V restent distinctes.
 
 ## 5. Scénarios de recette essentiels
 

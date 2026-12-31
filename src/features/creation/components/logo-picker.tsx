@@ -42,7 +42,7 @@ export function LogoPicker({ value, onChange, error }: { value: LogoSelection; o
         aria-invalid={!!message} onChange={event => { const file = event.currentTarget.files?.[0]; if (file) void choose(file); }} />
       <p id="logo-local" className={styles.help}>L’aperçu est local. Le logo sera envoyé pour vérification puis enregistrement public lors de la soumission.</p>
       <div role="status" className={styles.status}>
-        {value.status === "loading" ? "Lecture du logo…" : value.status === "ready" ? "Logo sélectionné pour cette préparation." : value.status === "empty" ? "Sans logo, votre nom sera mis en valeur." : ""}
+        {value.status === "loading" ? "Lecture du logo…" : value.status === "ready" ? "Logo sélectionné pour vos vœux." : value.status === "empty" ? "Sans logo, votre nom sera mis en valeur." : ""}
       </div>
       {value.status === "ready" ? (
         <div className={styles.preview}>

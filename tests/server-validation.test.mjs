@@ -6,10 +6,10 @@ import { crc32 } from "node:zlib";
 import { setTimeout as sleep } from "node:timers/promises";
 import sharp from "sharp";
 import { loadSource } from "./helpers/load-source.mjs";
+import { createTestValidationHandler as createValidationHandler } from "./helpers/greeting-signing.mjs";
 
 const { Request, Response, FormData, AbortController, ReadableStream } = globalThis;
 const { processLogo, outputLimits } = loadSource("src/features/creation/server/process-logo.ts");
-const { createValidationHandler } = loadSource("src/features/creation/server/validate.ts");
 const { readPersonalization, requestLimits } = loadSource("src/features/creation/server/request.ts");
 const { createLogoKey, getLogoStorage } = loadSource("src/features/creation/server/storage.ts");
 const { submitPersonalization } = loadSource("src/features/creation/submit.ts");
@@ -33,7 +33,7 @@ test("Serveur : nom absent, vide, blanc, non textuel, balises et contrôles refu
 });
 test("Serveur : espaces externes et NFC, accents et écritures légitimes préservés",async()=>{
   for(const[name,expected]of[["  E\u0301lectricité & Froid  ","Électricité & Froid"],["  شركة الأمل  ","شركة الأمل"],["👨‍👩‍👧‍👦 Atelier","👨‍👩‍👧‍👦 Atelier"]]){
-    const response=await validHandler()(request(name));assert.equal(response.status,200);const body=await response.json();assert.equal(body.data.name,expected);assert.equal(body.data.logo,null);assert.equal(body.pageCreated,false);
+    const response=await validHandler()(request(name));assert.equal(response.status,200);const body=await response.json();assert.equal(body.data.name,expected);assert.equal(body.data.logo,null);assert.equal(body.pageCreated,true);
   }
 });
 test("Serveur : frontière des 100 graphèmes et borne de transport du nom",async()=>{

@@ -38,7 +38,7 @@ async function readBody(request: Request, timeoutMs: number): Promise<Buffer> {
   } finally { clearTimeout(timer); request.signal.removeEventListener("abort", abort); }
 }
 
-export async function readPersonalization(request: Request, timeoutMs = requestLimits.readMilliseconds): Promise<{ name: unknown; logo?: File }> {
+export async function readPersonalization(request: Request, timeoutMs = requestLimits.readMilliseconds): Promise<{ name: unknown; logo?: File; representativeName?: unknown; representativeRole?: unknown }> {
   const origin = request.headers.get("origin");
   const url = new URL(request.url);
   // Next peut reconstruire request.url avec son hôte interne. Host porte la destination
@@ -61,8 +61,11 @@ export async function readPersonalization(request: Request, timeoutMs = requestL
     if (error instanceof ProcessingError) throw error;
     throw new ProcessingError(400, "INVALID_MULTIPART", "L’envoi est illisible. Réessayez depuis le formulaire.");
   }
-  if ([...data.keys()].some(key => key !== "name" && key !== "logo") || data.getAll("name").length > 1 || data.getAll("logo").length > 1) throw new ProcessingError(400, "UNEXPECTED_FIELDS", "Envoyez uniquement un nom et un logo facultatif.");
+  const allowedFields = ["name", "logo", "representativeName", "representativeRole"];
+  if ([...data.keys()].some(key => !allowedFields.includes(key)) || allowedFields.some(key => data.getAll(key).length > 1)) throw new ProcessingError(400, "UNEXPECTED_FIELDS", "Envoyez uniquement les champs prévus par le formulaire.");
   const logo = data.get("logo");
   if (logo !== null && !(logo instanceof File)) throw new ProcessingError(422, "INVALID_LOGO_FIELD", "Le logo doit être un fichier image.", { logo: "Choisissez un fichier image, ou retirez le logo." });
-  return { name: data.get("name"), ...(logo === null ? {} : { logo }) };
+  return { name: data.get("name"), ...(logo === null ? {} : { logo }),
+    ...(data.has("representativeName") ? { representativeName: data.get("representativeName") } : {}),
+    ...(data.has("representativeRole") ? { representativeRole: data.get("representativeRole") } : {}) };
 }

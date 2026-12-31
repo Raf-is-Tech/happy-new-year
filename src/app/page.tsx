@@ -19,7 +19,7 @@ export default function HomePage() {
           <p>Préparez gratuitement votre page de vœux pour remercier vos clients et célébrer 2027.</p>
           <p>Sans inscription. Le nom de votre établissement et un logo si vous le souhaitez.</p>
         </div>
-        <p className={styles.availability}>La création du lien à partager n’est pas encore disponible.</p>
+        <p className={styles.availability}>Un nom, un logo facultatif, un lien personnel à conserver.</p>
       </CelebrationFireworks>
     </main>
   );

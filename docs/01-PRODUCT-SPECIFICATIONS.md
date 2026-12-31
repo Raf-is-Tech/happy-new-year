@@ -14,7 +14,7 @@ Le **professionnel créateur** produit les vœux de son établissement sans comp
 | 1. Découverte | Une présentation expose la finalité relationnelle, la gratuité et l’absence d’inscription. |
 | 2. Entrée | Le professionnel active « Créer mes vœux ». |
 | 3. Nom | Il renseigne le nom de son établissement, seul champ obligatoire. |
-| 4. Logo | Il importe éventuellement un logo, ou poursuit sans fichier. |
+| 4. Identité facultative | Il peut préciser le nom du responsable et sa fonction (A09-D), puis importer un logo, ou poursuivre sans ces informations. |
 | 5. Génération | Après validation, la plateforme applique automatiquement l’identité à Midnight Celebration et génère le message à partir du contenu éditorial préparé. |
 | 6. Remise du lien | Le professionnel reçoit un lien unique et est invité à le conserver : aucun service de récupération n’est prévu. |
 | 7. Partage | Il partage lui-même le lien sur WhatsApp ou un autre canal. |
@@ -28,15 +28,19 @@ Ce parcours n’impose pas huit écrans : le nombre d’écrans et leur regroupe
 
 Le formulaire expose clairement le caractère facultatif du logo et les contraintes d’import une fois A03 validé. Il ne demande ni adresse électronique, ni téléphone, ni informations sur les clients. Aucun choix de thème ou champ d’édition du texte n’est prévu.
 
+**Extension A09-D validée après P03.4 :** « Nom du responsable » est facultatif (100 graphèmes maximum) ; « Fonction » est un texte libre facultatif (60 graphèmes maximum), par exemple promoteur, chef d’atelier ou directrice. La fonction complète un nom ; si elle est renseignée seule, inviter à compléter le nom ou vider les deux champs. Les limites chiffrées sont des modalités d’implémentation. Ces informations sont publiques dans la page et le lien signé ; la saisie les annonce comme telles. Sans responsable, seule l’identité de l’établissement signe les vœux.
+
 **Modalité proposée :** un formulaire unique et une action de génération. Avant soumission, le fichier peut être retiré ou remplacé. Cela ne constitue pas une modification de page déjà créée.
 
 ### 3.2 Génération et résultat
 
-Le nom et le logo éventuel sont validés côté serveur. La réussite signifie qu’un lien signé a été émis et, si un logo est présent, que son stockage persistant est confirmé. Sans logo, l’identité typographique est déduite du nom sans IA obligatoire.
+Le nom, la signature éventuelle du responsable et le logo éventuel sont validés côté serveur. La réussite signifie qu’un lien signé a été émis et, si un logo est présent, que son stockage persistant est confirmé. Sans logo, l’identité typographique est déduite du nom sans IA obligatoire.
 
-**Modalités proposées :** proposer la copie du lien et une action de partage vers WhatsApp ; le partage natif du navigateur peut compléter ces actions s’il est disponible. Le lien reste sélectionnable manuellement si la copie ou le partage est indisponible. La plateforme n’envoie aucun message à la place du professionnel et n’accède à aucun contact.
+**Modalités réalisées en P03.5 :** le résultat de création présente un message court au nom de l’établissement, une action WhatsApp, la copie du lien et le partage natif si le navigateur le permet. Le lien complet est accessible dans un volet dépliable. Un refus ou une absence de presse-papiers ouvre ce volet et sélectionne le texte ; les actions de consultation et de partage demeurent disponibles. Annuler le partage natif n’est pas une erreur de création. La plateforme n’envoie aucun message à la place du professionnel et n’accède à aucun contact. L’envoi reste à confirmer dans l’application choisie ; aucun état ne prétend certifier la remise au destinataire.
 
-La remise du lien précise que la page est publique, qu’elle ne peut pas être modifiée après création et que le lien doit être conservé. La campagne est `2026-2027` ; la conservation proposée va jusqu’au 28 février 2027, sous réserve de fixation de la borne A04-V avant annonce. Aucune disponibilité perpétuelle ou indépendante des quotas gratuits n’est promise.
+Le message WhatsApp contient l’URL signée exacte ; aucun lien court ni registre n’est ajouté. Le message préparé dans le formulaire ne promet pas l’apparence de la carte WhatsApp. Un lien HTTP local est signalé comme inaccessible aux destinataires : sa copie et son ouverture restent possibles, son partage externe est désactivé. Les vœux à diffuser doivent être créés sur le site public.
+
+La remise du lien précise que la page est publique, qu’elle ne peut pas être modifiée après création et que le lien doit être conservé. La campagne est `2026-2027` ; l’échéance confirmée en P03.3 est le **28 février 2027 à 23:59:59 inclus, Africa/Porto-Novo (UTC+01:00)**, soit `2027-02-28T22:59:59Z`. Les liens sont refusés dès que l’horloge serveur est strictement postérieure à cet instant. Aucune disponibilité perpétuelle ou indépendante des quotas gratuits n’est promise.
 
 ### 3.3 Page de vœux publique
 

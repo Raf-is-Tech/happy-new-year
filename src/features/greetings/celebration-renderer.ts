@@ -1,7 +1,7 @@
 import { celebrationTiming, type CelebrationPhase } from "./celebration-sequence";
 
 type Point = { x: number; y: number };
-type Rocket = Point & { startX: number; startY: number; age: number; life: number; tone: number; scale: number; willow: boolean; trail: number[] };
+type Rocket = Point & { startX: number; startY: number; age: number; life: number; tone: number; scale: number; willow: boolean; pattern: number; trail: number[] };
 type Spark = Point & { vx: number; vy: number; age: number; life: number; tone: number; size: number; curl: number; trail: number[] };
 type Ring = Point & { age: number; radius: number; tone: number };
 type Confetti = Point & { vx: number; vy: number; age: number; life: number; angle: number; spin: number; size: number; tone: number; ribbon: boolean };
@@ -13,7 +13,7 @@ export function createCelebrationRenderer(canvas: HTMLCanvasElement, scene: HTML
   if (!context) return null;
   const brush = context;
   const theme = getComputedStyle(scene);
-  const colors = ["--color-firework-gold", "--color-firework-ivory", "--color-firework-copper", "--color-champagne-light"]
+  const colors = ["--color-firework-gold", "--color-firework-ivory", "--color-firework-copper", "--color-champagne-light", "--color-firework-ice"]
     .map((token) => theme.getPropertyValue(token).trim());
   const glows = colors.map((color) => {
     const sprite = document.createElement("canvas");
@@ -29,23 +29,26 @@ export function createCelebrationRenderer(canvas: HTMLCanvasElement, scene: HTML
 
   const rockets: Rocket[] = [], sparks: Spark[] = [], rings: Ring[] = [], confetti: Confetti[] = [];
   const dust = Array.from({ length: 36 }, () => ({ x: Math.random(), y: Math.random(), phase: Math.random() * Math.PI * 2, speed: 3 + Math.random() * 7 }));
-  // Temps relatifs à REVEAL : aucun feu ni confetti avant la fin de 3, 2, 1.
+  // Temps relatifs à REVEAL : identiques après ouverture tactile ou automatique.
   const cues = [
-    { at: 0.05, x: 0.5, tone: 0, scale: 1.1 },
-    { at: 0.95, x: 0.22, tone: 3, scale: 0.9 }, { at: 0.95, x: 0.78, tone: 2, scale: 0.9 },
-    { at: 2.05, x: 0.5, tone: 1, scale: 1.25 },
-    { at: 2.8, x: 0.18, tone: 0, scale: 1 }, { at: 2.8, x: 0.82, tone: 3, scale: 1 },
-    { at: 3.7, x: 0.48, tone: 2, scale: 1.2 },
-    { at: 4.5, x: 0.25, tone: 1, scale: 1.1 }, { at: 4.5, x: 0.75, tone: 0, scale: 1.1 },
-    { at: 5.45, x: 0.5, tone: 3, scale: 1.3 },
-    { at: 6.1, x: 0.15, tone: 2, scale: 0.85 }, { at: 6.1, x: 0.85, tone: 0, scale: 0.85 },
+    { at: 0.05, x: 0.32, tone: 0, scale: 1 }, { at: 0.05, x: 0.68, tone: 3, scale: 1 },
+    { at: 0.65, x: 0.5, tone: 1, scale: 1.25 },
+    { at: 1.3, x: 0.18, tone: 2, scale: 0.85 }, { at: 1.3, x: 0.82, tone: 4, scale: 0.85 },
+    { at: 2.1, x: 0.38, tone: 0, scale: 1.1 }, { at: 2.1, x: 0.62, tone: 3, scale: 1.1 },
+    { at: 3.1, x: 0.5, tone: 4, scale: 1.25 },
+    { at: 3.9, x: 0.2, tone: 1, scale: 0.9 }, { at: 3.9, x: 0.8, tone: 0, scale: 0.9 },
+    { at: 4.7, x: 0.5, tone: 2, scale: 1.2 },
+    { at: 5.5, x: 0.28, tone: 3, scale: 1.1 }, { at: 5.5, x: 0.72, tone: 4, scale: 1.1 },
+    { at: 6.3, x: 0.14, tone: 2, scale: 0.8 }, { at: 6.3, x: 0.86, tone: 0, scale: 0.8 },
+    { at: 7, x: 0.5, tone: 1, scale: 1.3 },
   ];
   let width = 1, height = 1, compact = true, budget = 240, degraded = false;
   let cueIndex = 0, showerStarted = false, lastTime = 0, nextAmbient = celebrationTiming.ambient / 1_000 + 2.5, ambientIndex = 0, slowFrames = 0;
 
   function resize() {
     const bounds = scene.getBoundingClientRect();
-    const nextWidth = Math.max(1, bounds.width), nextHeight = Math.max(1, bounds.height);
+    // Le décor reste dans le premier écran, même si un nom long agrandit la page.
+    const nextWidth = Math.max(1, bounds.width), nextHeight = Math.max(1, Math.min(bounds.height, window.innerHeight || bounds.height));
     const sx = nextWidth / width, sy = nextHeight / height;
     for (const point of [...rockets, ...sparks, ...rings, ...confetti]) { point.x *= sx; point.y *= sy; }
     for (const rocket of rockets) { rocket.startX *= sx; rocket.startY *= sy; }
@@ -53,16 +56,17 @@ export function createCelebrationRenderer(canvas: HTMLCanvasElement, scene: HTML
       for (let i = 0; i < particle.trail.length; i += 2) { particle.trail[i] *= sx; particle.trail[i + 1] *= sy; }
     }
     width = nextWidth; height = nextHeight;
+    canvas.style.blockSize = height + "px";
     compact = width < 640 || navigator.hardwareConcurrency <= 4;
     budget = degraded ? 140 : compact ? 240 : 480;
     const ratio = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 1.5, Math.sqrt(1_800_000 / (width * height)));
-    canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+    canvas.width = Math.max(1, Math.floor(width * ratio)); canvas.height = Math.max(1, Math.floor(height * ratio));
     brush.setTransform(ratio, 0, 0, ratio, 0, 0);
   }
 
-  function launch(x: number, tone: number, scale: number, willow = false) {
+  function launch(x: number, tone: number, scale: number, willow = false, pattern = 0) {
     rockets.push({ x: width * x, y: height * (0.18 + Math.random() * 0.13), startX: width * (0.5 + (x - 0.5) * 0.6), startY: height * 0.97,
-      age: 0, life: 0.82 + Math.random() * 0.22, tone, scale, willow, trail: [] });
+      age: 0, life: 0.82 + Math.random() * 0.22, tone, scale, willow, pattern, trail: [] });
   }
 
   function explode(rocket: Rocket, ambient: boolean) {
@@ -70,8 +74,9 @@ export function createCelebrationRenderer(canvas: HTMLCanvasElement, scene: HTML
     const radius = Math.min(width * (compact ? 0.38 : 0.23), height * 0.32) * rocket.scale;
     const rotation = Math.random() * Math.PI;
     for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2 + rotation;
-      const speed = radius * (i % 3 === 0 ? 0.68 : 1.2) * (0.88 + Math.random() * 0.22);
+      const angle = rocket.pattern === 3 ? Math.PI + (i / Math.max(1, count - 1)) * Math.PI : (i / count) * Math.PI * 2 + rotation;
+      const petal = rocket.pattern === 1 ? 0.65 + 0.55 * Math.abs(Math.cos(angle * 2.5)) : rocket.pattern === 2 ? 1 : i % 3 === 0 ? 0.68 : 1.2;
+      const speed = radius * petal * (0.88 + Math.random() * 0.22);
       sparks.push({ x: rocket.x, y: rocket.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
         age: 0, life: (rocket.willow ? 2.4 : 1.65) + Math.random() * 0.65, tone: i % 9 === 0 ? 1 : rocket.tone,
         size: 1 + Math.random() * 1.1, curl: (Math.random() - 0.5) * (rocket.willow ? 18 : 6), trail: [rocket.x, rocket.y] });
@@ -83,7 +88,7 @@ export function createCelebrationRenderer(canvas: HTMLCanvasElement, scene: HTML
     for (let i = 0; i < (compact ? 44 : 76); i++) {
       confetti.push({ x: Math.random() * width, y: -Math.random() * height * 0.25, vx: (Math.random() - 0.5) * 65,
         vy: 55 + Math.random() * 75, age: 0, life: 5.5 + Math.random(), angle: Math.random() * Math.PI, spin: 1.8 + Math.random() * 4,
-        size: 3 + Math.random() * 4, tone: i % 4, ribbon: i % 4 === 0 });
+        size: 3 + Math.random() * 4, tone: i % colors.length, ribbon: i % 4 === 0 });
     }
   }
 
@@ -112,7 +117,7 @@ export function createCelebrationRenderer(canvas: HTMLCanvasElement, scene: HTML
     if (showTime >= 0 && phase !== "AMBIENT") {
       if (!showerStarted) { shower(); showerStarted = true; }
       while (cueIndex < cues.length && showTime >= cues[cueIndex].at) {
-        const cue = cues[cueIndex]; launch(cue.x, cue.tone, cue.scale, cueIndex % 3 === 0); cueIndex++;
+        const cue = cues[cueIndex]; launch(cue.x, cue.tone, cue.scale, cueIndex % 3 === 0, cueIndex % 4); cueIndex++;
       }
     }
     if (ambient && time >= nextAmbient) {
@@ -178,5 +183,5 @@ export function createCelebrationRenderer(canvas: HTMLCanvasElement, scene: HTML
   function settle(elapsed: number) {
     clear(); cueIndex = cues.length; showerStarted = true; lastTime = elapsed / 1_000; nextAmbient = lastTime + 3;
   }
-  return { resize, render, clear, settle, interval: (phase: CelebrationPhase) => 1_000 / (phase === "AMBIENT" || phase === "INTRO" ? 18 : degraded ? 24 : 30) };
+  return { resize, render, clear, settle, interval: (phase: CelebrationPhase) => 1_000 / (phase === "AMBIENT" || phase === "INTRO" || phase === "COUNTDOWN" ? 18 : degraded ? 24 : 30) };
 }

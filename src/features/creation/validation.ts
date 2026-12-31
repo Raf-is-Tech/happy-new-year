@@ -1,8 +1,11 @@
 import type { GreetingDraft, LogoSelection } from "./model";
+import type { GreetingRepresentative } from "../greetings/representative";
 
 /** Seuils d’interface A03-V (docs/05), à réutiliser et confirmer côté serveur en P03.2. */
 export const creationLimits = {
   nameCharacters: 100,
+  representativeNameCharacters: 100,
+  representativeRoleCharacters: 60,
   // Borne de transport/traitement, distincte de la future taille d’un lien signé.
   nameBytes: 16_384,
   logoBytes: 2_000_000,
@@ -32,6 +35,34 @@ export function validateName(value: unknown): string | undefined {
   if (nameLength(value) > creationLimits.nameCharacters) return "Le nom doit contenir au maximum 100 caractères.";
 }
 
+type RepresentativePreparation =
+  | { ok: true; representative?: GreetingRepresentative }
+  | { ok: false; fields: { representativeName?: string; representativeRole?: string } };
+
+/** Les deux champs sont publics ; une fonction seule ne constitue pas un nom de responsable. */
+export function prepareRepresentative(name: unknown = "", role: unknown = ""): RepresentativePreparation {
+  const fields: { representativeName?: string; representativeRole?: string } = {};
+  const nameAbsent = typeof name === "string" && !normalizeName(name);
+  const roleAbsent = typeof role === "string" && !normalizeName(role);
+  if (!nameAbsent && validateName(name)) fields.representativeName = "Indiquez un nom de responsable visible de 100 caractères maximum, sans balises HTML ni caractères de contrôle.";
+  if (!roleAbsent && (validateName(role) || nameLength(role as string) > creationLimits.representativeRoleCharacters)) fields.representativeRole = "Indiquez une fonction visible de 60 caractères maximum, sans balises HTML ni caractères de contrôle.";
+  if (nameAbsent && !roleAbsent) fields.representativeName = "Indiquez le nom du responsable pour préciser sa fonction, ou laissez les deux champs vides.";
+  if (Object.keys(fields).length) return { ok: false, fields };
+  if (nameAbsent) return { ok: true };
+  return { ok: true, representative: { name: normalizeName(name as string), ...(!roleAbsent ? { role: normalizeName(role as string) } : {}) } };
+}
+
+/** Garde commune au contrat API et au schéma signé ; aucune valeur de secours n’est appliquée. */
+export function isNormalizedRepresentative(value: unknown): value is GreetingRepresentative {
+  if (!value || typeof value !== "object" || Array.isArray(value) || !("name" in value) ||
+    Object.keys(value).some(key => key !== "name" && key !== "role") ||
+    ("role" in value && typeof value.role !== "string")) return false;
+  const role = "role" in value ? value.role : undefined;
+  const prepared = prepareRepresentative(value.name, role);
+  return prepared.ok && !!prepared.representative && value.name === prepared.representative.name &&
+    role === prepared.representative.role && !("role" in value && role === undefined);
+}
+
 export function validateLogoFile(file: Pick<File, "size" | "type">): string | undefined {
   if (file.size === 0) return "Ce fichier est vide. Choisissez une autre image.";
   if (file.size > creationLimits.logoBytes) return "Choisissez un logo de 2 Mo maximum.";
@@ -43,16 +74,22 @@ export function validateLogoDimensions(width: number, height: number): string | 
   if (width > creationLimits.logoSide || height > creationLimits.logoSide || width * height > creationLimits.logoPixels) return "Choisissez une image de 4 096 pixels maximum par côté et de 8 mégapixels maximum.";
 }
 
-export type DraftPreparation = { ok: true; draft: GreetingDraft } | { ok: false; field: "name" | "logo"; message: string };
-export function prepareGreetingDraft(name: string, logo: LogoSelection): DraftPreparation {
+export type DraftPreparation = { ok: true; draft: GreetingDraft } | { ok: false; field: "name" | "logo" | "representativeName" | "representativeRole"; message: string };
+export function prepareGreetingDraft(name: string, logo: LogoSelection, representativeName = "", representativeRole = ""): DraftPreparation {
   const error = validateName(name);
   if (error) return { ok: false, field: "name", message: error };
+  const signature = prepareRepresentative(representativeName, representativeRole);
+  if (!signature.ok) {
+    const field = signature.fields.representativeName ? "representativeName" : "representativeRole";
+    return { ok: false, field, message: signature.fields[field]! };
+  }
+  const draft: GreetingDraft = { name: normalizeName(name), ...(signature.representative ? { representative: signature.representative } : {}) };
   if (logo.status === "loading") return { ok: false, field: "logo", message: "Patientez pendant la lecture du logo." };
   if (logo.status === "error") return { ok: false, field: "logo", message: "Choisissez un autre logo ou retirez-le pour continuer sans image." };
   if (logo.status === "ready") {
     const logoError = validateLogoFile(logo.preview.file) || validateLogoDimensions(logo.preview.width, logo.preview.height);
     if (logoError) return { ok: false, field: "logo", message: logoError };
-    return { ok: true, draft: { name: normalizeName(name), logo: logo.preview.file } };
+    return { ok: true, draft: { ...draft, logo: logo.preview.file } };
   }
-  return { ok: true, draft: { name: normalizeName(name) } };
+  return { ok: true, draft };
 }

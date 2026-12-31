@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CreationForm } from "@/features/creation/components/creation-form";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = { title: "Préparer mes vœux — Happy New Year" };
+export const metadata: Metadata = { title: "Créer mes vœux — Happy New Year" };
 
 export default function CreatePage() {
   return (
@@ -13,7 +13,7 @@ export default function CreatePage() {
         <header className={styles.header}>
           <p className={styles.eyebrow}>Vos vœux · 2027</p>
           <h1>Un nom.<br />Vos vœux.</h1>
-          <p>Préparez votre page personnalisée, gratuitement et sans inscription.</p>
+          <p>Créez votre lien de vœux personnalisé, gratuitement et sans inscription.</p>
         </header>
         <CreationForm />
       </div>

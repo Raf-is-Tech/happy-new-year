@@ -2,7 +2,7 @@
 
 Site Next.js de vœux professionnels, direction **Midnight Celebration**, campagne 2026–2027. La route principale est désormais l’accueil public de la plateforme. Le Grand Reveal s’y déclenche automatiquement.
 
-Le formulaire `/creer` transmet le nom et l’éventuel logo à la validation serveur **P03.2-FINAL**. Les images acceptées sont décodées, réencodées puis enregistrées dans un **store public Vercel Blob**, avec **OIDC exclusivement**. Sans identifiants OIDC complets, seul le parcours sans logo réussit ; aucun stockage n’est simulé. Aucune page ni aucun lien de vœux n’est créé. Le modèle de vœux personnalisés reste disponible dans le code et testé.
+Le formulaire `/creer` transmet le nom, l’éventuel logo et la signature facultative du responsable au serveur. Les images acceptées sont décodées, réencodées puis enregistrées dans un **store public Vercel Blob**, avec **OIDC exclusivement**. Le serveur remet ensuite un lien autonome **JWS HS256** après signature réelle. Sans logo, aucun accès Blob n’est nécessaire ; une configuration de signature valide reste obligatoire. **P03.4** permet d’ouvrir ce lien sur `/voeux/[token]`, sans compte : après vérification serveur, le Grand Reveal existant présente l’établissement et la signature éventuelle. **P03.5** ajoute au résultat de création la copie du lien, WhatsApp et le partage natif compatible, avec sélection manuelle en repli.
 
 ## Démarrage et contrôles
 
@@ -17,7 +17,7 @@ npm test
 npm run build
 ```
 
-Sous PowerShell, utiliser `npm.cmd` si nécessaire. Ouvrir [http://localhost:3000](http://localhost:3000). Sans logo, aucune connexion externe n’est nécessaire. Avec logo, utiliser exclusivement les identifiants OIDC du projet connecté.
+Sous PowerShell, utiliser `npm.cmd` si nécessaire. Ouvrir [http://localhost:3000](http://localhost:3000). Configurer les variables de signature décrites plus bas pour créer un lien ; aucun secret par défaut n’est fourni. Sans logo, aucune connexion externe n’est nécessaire. Avec logo, utiliser exclusivement les identifiants OIDC du projet connecté.
 
 Les fichiers `.env*` locaux sont exclus de Git ; seul `.env.example`, sans secret et avec identifiant de store vide, est versionné. Aucun token statique n’y est proposé. Les dépendances installées, résultats de compilation, caches, journaux, clés privées et fichiers de connexion Vercel restent locaux. Le dossier `artifacts/` contient des rapports et captures de recette générés, conservés sur disque mais exclus du dépôt public. Les sept documents de référence et leur archive `docs.zip` sont conservés et versionnés.
 
@@ -26,14 +26,16 @@ Les fichiers `.env*` locaux sont exclus de Git ; seul `.env.example`, sans secre
 | Adresse | Comportement réel |
 | --- | --- |
 | `/` | Accueil Happy New Year, Grand Reveal et accès immédiat « Créer mes vœux ». |
-| `/creer` | Formulaire, aperçu local du logo et validation serveur des données. |
-| `POST /api/creation/validate` | Contrôle du nom, réencodage et enregistrement Blob du logo ; JSON structuré avec URL publique confirmée, sans lien de vœux. |
+| `/creer` | Formulaire, aperçu local du logo et remise du lien signé après succès serveur. |
+| `POST /api/creation/validate` | Contrôle du nom, configuration de signature, WebP et Blob OIDC si logo, puis émission du JWS et de l’URL complète. |
+| `/voeux/[token]` | Consultation personnalisée après vérification serveur du JWS ; états distincts pour lien invalide, expiré, campagne incompatible ou indisponibilité. |
+| `/voeux/opengraph-image` | Visuel commun PNG 1 200 × 630, sans nom, logo ni token. |
 | `/apercu`, avec ou sans paramètres | HTTP 404 ; aucun sélecteur ou environnement de validation. |
 | Autres pages inexistantes | Page 404 en français, avec retour à l’accueil. |
 
-L’accueil présente la gratuité, l’absence d’inscription et le parcours avec nom et logo facultatif. L’action de création reste accessible pendant le Grand Reveal. L’indisponibilité de la génération du lien est explicite. Aucun établissement fictif ni identité universelle ETS SEFREG n’y est affiché. Les paramètres de scénarios ne sont plus interprétés.
+L’accueil présente la gratuité, l’absence d’inscription et le parcours avec nom et logo facultatif. L’action de création reste accessible pendant le Grand Reveal. Aucun établissement fictif ni identité universelle ETS SEFREG n’y est affiché. Les paramètres de scénarios ne sont plus interprétés.
 
-Les métadonnées décrivent le produit. L’indexation reste désactivée avant publication ; la politique SEO définitive et Open Graph des pages personnalisées restent à finaliser.
+Les pages de vœux valides possèdent un titre, une description et Open Graph personnalisés, avec une image commune. Les erreurs n’émettent aucune donnée personnalisée. L’indexation reste désactivée avant publication et les pages personnalisées gardent `noindex, nofollow` ; la politique SEO définitive de l’accueil reste à confirmer.
 
 Le layout commun affiche le mini-footer **© 2027 RAFSTECH**. Son lien exact, `https://rafstech-portfolio.vercel.app/`, ouvre un nouvel onglet avec `rel="noopener noreferrer"`. Le crédit est centré, sans encadrement, avec lien champagne et focus clavier visible.
 
@@ -46,6 +48,8 @@ src/
     layout.tsx                  # Polices locales, métadonnées, crédit commun
     not-found.tsx               # 404 publique
     creer/page.*                # Route publique de préparation
+    voeux/[token]/              # Consultation serveur, 404 et erreur technique
+    voeux/opengraph-image.tsx    # Image Open Graph commune, sans données personnalisées
     api/creation/validate/route.ts # Route Handler Node.js
   components/
     layout/site-credit.*       # Mini-footer RAFSTECH
@@ -55,8 +59,13 @@ src/
     celebration-sequence.ts     # Horloge et six phases
     celebration-renderer.ts     # Moteur Canvas 2D
     content.ts                  # Message commun conservé, encore à approuver
+    campaign.ts / link.ts        # Borne UTC inclusive, convention de lien et limites publiques
+    representative.ts           # Type partagé de la signature publique facultative
+    sharing.ts                  # Message et lien WhatsApp, sans service de liens courts
+    server/signed-greeting.ts   # Configuration, émission JWS HS256 et vérification serveur
+    server/public-greeting.ts   # Résolution publique, données restreintes et métadonnées
   features/creation/
-    components/                 # Formulaire et sélection du logo
+    components/                 # Formulaire, sélection du logo et actions de partage
     model.ts                    # Brouillon local, fichier original facultatif
     validation.ts               # Règles d’interface A03-V
     logo-preview.ts             # Lecture locale, annulation et libération des URL
@@ -71,6 +80,12 @@ tests/
   blob-storage.test.mjs         # Adaptateur, confirmation, URL et échecs ; doubles de test explicites
   blob-sdk-auth.test.mjs        # SDK 3.0.1 installé, OIDC exclusif, refus statique et renouvellement ; HTTP simulé
   blob-live.test.mjs            # Recette réelle OIDC explicitement activée ; un seul UUID, nettoyé ensuite
+  signed-greeting.test.mjs      # JWS, interopérabilité native/Web Crypto, échéance et compensation
+  public-greeting.test.mjs      # Route, transfert des données, erreurs, métadonnées et confidentialité
+  representative.test.mjs       # Champs facultatifs, API, signature v2, compatibilité v1 et affichage
+  celebration-interaction.test.mjs # Ouverture immédiate, repli Canvas et budgets responsive
+  sharing.test.mjs              # Message, encodage WhatsApp, lien intact et repli local
+  helpers/greeting-signing.mjs  # Clés synthétiques en mémoire, horloge et configuration de test
   helpers/load-source.mjs       # Chargement en mémoire des modules réellement testés
   fixtures/greetings.mjs        # ETS SEFREG et sept cas de personnalisation
   fixtures/logos/               # Quatre SVG de test, hors des fichiers publics
@@ -82,15 +97,17 @@ Les anciens fichiers `src/app/apercu/` ont été supprimés. La page de démonst
 
 ## Grand Reveal et personnalisation
 
-`CelebrationFireworks` orchestre le rideau à deux pans, les projecteurs, les confettis, les fusées et le contenu final. L’accueil utilise l’identité de la plateforme. `GreetingExperience` reste le modèle destiné aux pages de vœux d’établissements, avec `name`, `logo` facultatif et `representative` facultatif. Aucun de ces composants ne contient d’identité d’établissement imposée.
+`CelebrationFireworks` orchestre le rideau à deux pans, les projecteurs, les confettis, les fusées et le contenu final. L’accueil utilise l’identité de la plateforme. `GreetingExperience` reste le modèle destiné aux pages de vœux d’établissements, avec `name`, `logo` facultatif, `representative` et `representativeRole` facultatifs. Aucun de ces composants ne contient d’identité d’établissement imposée.
 
 Le message de remerciement actuel est conservé dans `content.ts`, sous réserve d’approbation éditoriale. ETS SEFREG et « Représenté par — ADEOCHUN Rémi Bachir » sont réservés à leur fixture ; cette signature n’est pas appliquée aux autres établissements.
 
-Pour intégrer ultérieurement un logo officiel depuis le code : ajouter le véritable fichier sous `public/logos/`, puis fournir son chemin et ses dimensions réelles à la propriété `logo`. Sans logo, le nom reste l’identité principale. `object-fit: contain` préserve les proportions. Aucun fichier de logo fictif n’est utilisé dans le produit.
+La consultation reçoit l’URL WebP validée ; un cadre réservé et `object-fit: contain` préservent les proportions sans inventer de dimensions intrinsèques. Un logo non chargeable disparaît et le nom intégral reste affiché. Les intégrations locales depuis le code peuvent toujours fournir un chemin et ses dimensions réelles. Aucun fichier de logo fictif n’est utilisé dans le produit.
 
-La chronologie en temps actif reste : attente 0–3 s, compte à rebours 3–2–1 jusqu’à 6 s, ouverture jusqu’à 8,4 s, spectacle jusqu’à 13,2 s, révélation du contenu jusqu’à 16,8 s, puis ambiance discrète. Les onglets masqués et scènes hors écran suspendent l’horloge. « Passer l’animation », pause/reprise et repli statique pour réduction des mouvements restent disponibles.
+Après la demande d’accélération et d’ouverture tactile, l’horloge démarre dès l’hydratation, sans attendre les polices. Le compte à rebours 3–2–1 occupe les trois premières secondes, puis le rideau s’ouvre ; il n’y a plus trois secondes d’attente supplémentaires. Un toucher ou clic sur les rideaux, ou l’activation clavier du bouton « Ouvrir les rideaux maintenant », ouvre immédiatement sans compte à rebours restant. Le message commence à apparaître à six secondes sur le parcours automatique, ou environ trois secondes après une ouverture manuelle immédiate. Le spectacle continue derrière le texte, puis l’ambiance démarre à onze secondes de temps actif. Le texte et la signature ont un décalage de révélation raccourci. « Passer l’animation » donne toujours un accès immédiat au contenu.
 
-Le Canvas conserve ses plafonds : 240 ou 480 étincelles selon l’appareil, 44 ou 76 confettis, environ 1,8 million de pixels au maximum, 30 dessins/s visés pendant le spectacle et 18 en ambiance. Une dégradation automatique réduit la charge si le dessin devient coûteux. Les halos sont précalculés ; aucun son, vidéo, service distant ou bibliothèque d’animation n’est ajouté.
+Pause/reprise est disponible dès le compte à rebours. Les contrôles restent visibles pendant la lecture grâce à leur position collante, sans recouvrir le crédit en bas de page. Les onglets masqués et scènes hors écran suspendent l’horloge ; la réduction des mouvements donne directement le rendu statique. Le module Canvas est chargé séparément et n’est pas demandé lorsque ce mode statique est préféré ; son échec de chargement ou l’absence de Canvas produit le même repli lisible.
+
+Le spectacle comporte seize départs de fusées avec fleurs, anneaux et éventails, des rubans et confettis, des orbites lumineuses et une pluie dorée. Le Canvas conserve ses plafonds : 240 ou 480 étincelles selon l’appareil, 44 ou 76 confettis, au plus 1,8 million de pixels, 30 dessins/s visés pendant le spectacle et 18 au compte à rebours ou en ambiance. Sa hauteur est bornée au premier écran plutôt qu’à toute la page, même avec un nom très long. Une dégradation automatique réduit la charge si le dessin devient coûteux. Les halos sont précalculés ; aucun son, vidéo, service distant ou bibliothèque d’animation n’est ajouté.
 
 ## Tests et limites
 
@@ -102,15 +119,42 @@ Les seuils **A03-V** repris de `docs/05` sont appliqués à l’interface et au 
 
 La prévisualisation utilise une URL `blob:` locale. Le remplacement, le retrait, les erreurs et le démontage du composant libèrent ces URL ; une sélection suivante annule la lecture précédente. Le fichier original est envoyé uniquement lors de la soumission, puis seul son réencodage serveur devient public après confirmation de Blob. Aucun cookie applicatif, stockage Web ou registre n’est utilisé. Le nom et la réponse contenant l’URL restent dans l’état du formulaire jusqu’au rechargement ; le fichier confirmé reste dans Blob. Sans JavaScript, le formulaire reste désactivé avec une explication.
 
-Le brouillon `GreetingDraft` contient uniquement `name` normalisé et l’éventuel `logo: File`. Il ne représente pas un lien signé. La soumission appelle le serveur avec un état de progression et un verrou immédiat contre les doubles soumissions. Les saisies et l’aperçu restent présents après erreur. Le formulaire distingue « informations vérifiées » de « page créée » et affiche « Voir le logo enregistré » uniquement après confirmation. Un logo refusé doit être remplacé ou retiré volontairement.
+Le brouillon `GreetingDraft` contient `name` normalisé, l’éventuel `logo: File` et l’éventuel `representative: { name, role? }`. Il ne représente pas un lien signé. La soumission appelle le serveur avec un état de progression et un verrou immédiat contre les doubles soumissions. Les saisies et l’aperçu restent présents après erreur. Le formulaire affiche « Vos vœux sont prêts à partager » uniquement après la confirmation complète du serveur. P03.5 présente un court message au nom de l’établissement, WhatsApp, la copie du lien, le partage natif compatible et « Voir mes vœux ». Le lien intégral reste dans « Afficher le lien complet », en lecture seule et sélectionnable. Il rappelle le caractère public, non modifiable et non récupérable du lien, ainsi que la date limite. Un logo refusé doit être remplacé ou retiré volontairement.
 
-### API P03.2
+La copie n’annonce « Lien copié » qu’après résolution de `navigator.clipboard.writeText`. En cas d’absence ou de refus, le lien se déplie, reçoit le focus et se sélectionne pour une copie manuelle. Le partage natif est proposé seulement en contexte sécurisé avec `navigator.share`, et appelé directement depuis l’action de l’utilisateur. Une annulation conserve le lien ; un succès du navigateur ne prétend pas confirmer l’envoi au destinataire. WhatsApp utilise `https://wa.me/?text=` avec le message et l’URL complète encodés ensemble ; le professionnel choisit ses contacts et confirme lui-même. Aucun appel à WhatsApp n’est effectué au chargement, aucun contact n’est lu, aucun raccourcisseur, suivi ni stockage navigateur n’est ajouté. La préparation suit les [instructions officielles WhatsApp](https://faq.whatsapp.com/425247423114725/) et les contraintes d’activation de la [Web Share API](https://www.w3.org/TR/web-share/).
 
-`POST /api/creation/validate`, `multipart/form-data` : un champ texte `name` et au plus un fichier `logo`. Les champs inconnus, dupliqués, le logo sous forme d’URL et les structures non attendues sont refusés. Les noms de fichiers, MIME et dimensions déclarés ne déterminent jamais le format accepté ni une clé de stockage.
+Un lien HTTP local reste consultable et copiable sur l’appareil, mais le résultat explique qu’il est inaccessible aux destinataires et désactive son partage externe. Pour diffuser de vrais vœux, les créer depuis le site public avec une origine HTTPS correctement configurée. Le message préparé n’est pas une simulation de l’aperçu WhatsApp : l’image commune et les métadonnées P03.4 restent inchangées ; leur affichage dans l’application doit être vérifié sur téléphone.
+
+**Extension A09-D validée après P03.4 :** les champs « Nom du responsable » (100 graphèmes maximum) et « Fonction » (60 maximum) sont facultatifs. La fonction libre complète un nom ; une fonction seule produit une erreur explicite. Les informations sont normalisées et validées côté client et serveur avant upload, puis signées. Elles sont publiques dans la page et l’URL. Le message final conserve son bloc « Représenté par », suivi du nom et de la fonction éventuelle ; aucune animation n’est reconstruite. Toute modification de la saisie retire le résultat périmé.
+
+### API de création P03.3, protections P03.2 conservées
+
+`POST /api/creation/validate`, `multipart/form-data` : un champ texte `name`, au plus un fichier `logo`, et les champs texte facultatifs `representativeName` et `representativeRole`. Les champs inconnus, dupliqués, le logo sous forme d’URL et les structures non attendues sont refusés. Les noms de fichiers, MIME et dimensions déclarés ne déterminent jamais le format accepté ni une clé de stockage.
 
 Le corps réel est compté avant parsing multipart : **3 000 000 octets**, même sans `Content-Length`. Lecture bornée à 30 secondes, corps compressés refusés, origine étrangère refusée. Deux requêtes au maximum sont traitées simultanément **par instance** ; les suivantes reçoivent un 503 et `Retry-After: 2`. `HNY_VALIDATION_ENABLED=false` ferme la validation avant lecture du corps. Aucun CORS n’est ouvert et les réponses portent `Cache-Control: no-store`, `nosniff` et `noindex`.
 
-Les succès HTTP 200 portent `ok: true`, `status: "validated"`, `data: { name, logo }` et `pageCreated: false`. Sans logo, `logo` vaut `null`. Avec logo, format, dimensions, poids de sortie et `storage: { status: "stored", key, url }` sont retournés uniquement après confirmation de Blob. `url` est exactement l’URL reçue du SDK, conservée dans le contrat et le formulaire ; aucune URL n’est reconstruite depuis un domaine supposé. Le token et les octets d’image ne figurent jamais dans la réponse. Les erreurs portent `ok: false` et `error: { code, message, fields? }`, avec HTTP 400, 403, 408, 413, 415, 422, 500 ou 503 selon le cas. Les méthodes non implémentées reçoivent le 405 natif de Next.js.
+Les succès HTTP 200 portent `ok: true`, `status: "created"`, `data: { name, logo, representative? }`, `greeting: { url, expiresAt }` et `pageCreated: true`. Sans logo, `logo` vaut `null`. Avec logo, format, dimensions, poids de sortie et `storage: { status: "stored", key, url }` sont retournés uniquement après confirmation de Blob. L’URL du logo est exactement celle reçue du SDK. L’URL de vœux contient le JWS réel ; aucun secret de signature, identifiant OIDC ou octet d’image n’est renvoyé. Une page « créée » désigne ici les données autonomes signées, sans fichier HTML ni enregistrement de page ; P03.4 assure leur consultation. Les erreurs portent `ok: false` et `error: { code, message, fields? }`, avec HTTP 400, 403, 408, 410, 413, 415, 422, 500 ou 503 selon le cas. Les méthodes non implémentées reçoivent le 405 natif de Next.js.
+
+### Signature JWS HS256 et configuration P03.3
+
+Le module `server-only` utilise `createHmac("sha256")`, `createSecretKey` et `timingSafeEqual` de Node.js. Aucune nouvelle dépendance n’est installée. En-tête protégé exact : `alg: "HS256"`, `typ: "hny+jws"`, `kid` configuré. Le payload exact **v1**, toujours émis sans responsable et accepté pour les anciens liens, est `{ v, campaign, jti, name, logo, iat, exp }`. Le payload exact **v2**, émis avec responsable, ajoute `representative: { name, role }`, avec fonction normalisée non vide ou `null`. `campaign="2026-2027"`, `jti` est un UUID serveur distinguant deux créations identiques ; `name` est normalisé, `logo` vaut l’URL WebP effectivement confirmée du seul store configuré ou `null`, et les dates sont des secondes UTC. `kid` est dans l’en-tête protégé. Aucun secret ou donnée de contact n’est inclus. **Le contenu est signé, pas chiffré : il est lisible.**
+
+La règle centrale dans `features/greetings/campaign.ts` est confirmée par le propriétaire : **28 février 2027 à 23:59:59 inclus, Africa/Porto-Novo (UTC+01:00)**, soit `2027-02-28T22:59:59Z`. Le serveur accepte la borne exacte et refuse dès la milliseconde suivante. `exp` doit correspondre exactement à cette borne. Ce profil JWS applicatif utilise une expiration inclusive ; ce n’est pas la convention exclusive d’un JWT générique.
+
+Variables serveur à configurer manuellement, sans préfixe `NEXT_PUBLIC_` :
+
+| Variable | Règle |
+| --- | --- |
+| `GREETING_PUBLIC_ORIGIN` | Origine stable du déploiement, HTTPS en production, sans chemin, paramètres ni identifiants. HTTP localhost est accepté hors production. Ne provient jamais de Host ou X-Forwarded-Host. |
+| `GREETING_SIGNING_SECRET` | 32 à 128 octets issus d’un générateur cryptographique, encodés Base64URL sans padding ; aucun mot de passe, placeholder ou secret par défaut. Conserver uniquement dans la configuration secrète serveur. |
+| `GREETING_SIGNING_KEY_ID` | Identifiant courant de 1 à 32 lettres ASCII, chiffres, tirets ou underscores, par exemple `2026-2027-v1` (non secret). |
+| `GREETING_VERIFICATION_KEYS` | Facultatif : objet JSON identifiant → ancienne clé secrète Base64URL, huit anciennes clés au maximum. Garder les anciennes clés jusqu’à la fin de validité, hors révocation exceptionnelle. |
+
+Utiliser des clés distinctes pour Development, Preview et Production. Aucun vrai secret de signature n’est généré, installé ou modifié automatiquement. `.env.example` ne contient que des valeurs vides et un identifiant de clé non secret. La longueur et le refus des motifs faibles ne prouvent pas l’aléa : la génération cryptographique reste obligatoire. Les modifications de configuration Vercel nécessitent une nouvelle publication autorisée et la prise en compte des anciens déploiements.
+
+Limites : payload ≤ 2 800 octets UTF-8, en-tête ≤ 256 octets, JWS ≤ 3 900 caractères, URL ≤ 4 096 caractères. Une séquence Unicode très chargée peut dépasser ce budget malgré moins de 100 graphèmes : erreur de nom explicite. Le vérificateur refuse les champs inattendus, JSON non compact/dupliqué, encodages non canoniques, algorithmes/types inattendus, `kid` inconnu, signature invalide, dates ou origines non conformes. Aucune clé distante n’est acceptée.
+
+Sans configuration de signature valide, réponse **503 `SIGNING_NOT_CONFIGURED` avant upload**, y compris sans logo. Après l’échéance : **410 `GREETING_EXPIRED`** ; lien trop long : **422 `GREETING_TOO_LARGE`**. Un échec après enregistrement confirmé déclenche `LogoStorage.remove()` sur ce seul UUID ; la réponse attend le nettoyage, sans lien retourné. Si le nettoyage échoue : **503 `CREATION_CLEANUP_PENDING`**, sinon l’erreur de signature reste explicite. Une panne dont l’écriture est inconnue ou une perte de réponse après succès peut encore laisser un orphelin ; aucun registre ou nettoyage global n’est ajouté. Les tests de signature utilisent des clés synthétiques en mémoire et une horloge contrôlée. Aucun token complet, secret ni URL de vœux n’est écrit dans les logs applicatifs.
 
 Le décodeur Sharp utilise `failOn: "warning"`, 8 mégapixels maximum, 4 canaux maximum et conserve ses protections natives. Le filtre de formats est appliqué avant décodage pour exclure les formats actifs. Les animations PNG/WebP détectées et les images multipages sont refusées. L’orientation EXIF est appliquée, la sortie est convertie en sRGB et les métadonnées ne sont pas conservées. Sortie **WebP statique**, côté long ≤ 1 024 pixels, sans agrandissement ni déformation. **300 000 octets est une cible d’optimisation ; 1 000 000 octets est le plafond ferme de sortie**, pour borner stockage et transfert sans imposer une compression agressive aux logos complexes. Premier essai sans perte ; s’il dépasse la cible, second essai quasi sans perte, qualité 90 et alpha 100. Si aucun essai n’atteint la cible, le sans-perte est préféré lorsqu’il respecte le plafond ; sinon le quasi sans-perte est accepté sous ce plafond, puis refus explicite au-delà. Aucune réduction supplémentaire de qualité n’est tentée. Chaque essai possède une limite native de 5 secondes ; la file d’attente native n’entre pas dans ce délai. Aucun original n’est publié, ni écrit sur disque par l’application. Les limites de sécurité d’entrée A03-V restent inchangées.
 
@@ -154,6 +198,14 @@ Les tests Node rendent les vrais composants en mémoire avec React : huit identi
 
 Les fixtures et leurs images sont exclusivement chargées par les tests. Elles ne sont importées par aucun module de `src/` et ne possèdent aucune route publique. Les anciennes captures dans `artifacts/` sont des archives de recette.
 
-Avant mise en ligne restent à vérifier : l’absence de token statique injecté dans Preview/Production avec l’adaptateur OIDC strict, puis la génération sécurisée des liens (P03.3), la consultation personnalisée (P03.4), copie/partage, Open Graph, limites d’usage, confidentialité et signalement. La recette Blob réelle Development est certifiée. P03.3 n’est pas commencée. La validation éditoriale, la recette sur appareils physiques, la construction Linux et les mesures terrain de performance restent également à réaliser.
+### Consultation publique P03.4
+
+La route Node.js dynamique vérifie le lien avant tout rendu ou métadonnée personnalisés. Seuls le nom, l’URL du logo et la signature éventuelle du responsable sont transmis au modèle existant ; aucun payload complet, clé ou objet d’erreur ne devient une propriété client. La distinction campagne/version incompatible intervient seulement après authentification du message. HS256, les limites et l’échéance inclusive restent inchangés ; le schéma v2 est une extension explicite qui conserve la lecture v1.
+
+Un lien invalide reçoit la 404 thématique. Les liens expirés, campagnes incompatibles et indisponibilités présentent leur propre écran sans données personnelles ; ces écrans rendus par la page App Router répondent actuellement en HTTP 200. Toutes les consultations imposent `no-store`, `noindex, nofollow` et `Referrer-Policy: no-referrer`. Les images portent aussi `referrerPolicy="no-referrer"`. La vérification et les métadonnées partagent seulement une mémoïsation React au sein du rendu courant, sans cache persistant de pages.
+
+Les journaux de requêtes du terminal Next.js ignorent les chemins `/voeux` et les messages du navigateur ne sont pas relayés au terminal. Ce réglage ne filtre pas la trace de diagnostic interne `.next/dev/trace` : la recette y a détecté puis expurgé des URL signées de test, sans clé secrète. Ne jamais publier ou transmettre ces diagnostics bruts ; une prochaine navigation en développement peut y inscrire de nouvelles URL. Aucun outil tiers de suivi n’est ajouté. Le lien demeure nécessairement dans l’adresse, `og:url` et les données de routage Next.js ; ce n’est pas un secret chiffré. Les historiques, traces d’infrastructure et caches de messagerie exigent une vérification opérationnelle distincte, sans garantie de rappel des copies externes.
+
+Avant mise en ligne restent à configurer séparément les clés de signature et l’origine stable par environnement, puis à réaliser la recette WhatsApp sur téléphone, les limites d’usage, la confidentialité et le signalement. P03.5 fournit désormais les actions de copie et de partage. La recette Blob réelle Development est certifiée ; les tests du contexte OIDC Vercel restent distincts de celle-ci. Aucun paramètre Vercel n’est modifié. La validation éditoriale, la recette sur appareils physiques, la construction Linux et les mesures terrain de performance restent également à réaliser. Un push Git autorisé peut déclencher le déploiement automatique configuré sur Vercel ; aucun déploiement CLI n’est lancé.
 
 La cible est Vercel, budget d’hébergement 0 FCFA, sans base de données. Les décisions et réserves de référence restent dans les sept documents de `docs/`, notamment [04 — Architecture](docs/04-TECHNICAL-ARCHITECTURE.md) et [06 — Qualité et déploiement](docs/06-QUALITY-AND-DEPLOYMENT.md). Aucun déploiement, service provisionné ou dépôt Git n’est créé par cette intervention.

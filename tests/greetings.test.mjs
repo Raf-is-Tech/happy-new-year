@@ -39,7 +39,7 @@ test("Accueil public indépendant des identités de test", () => {
   assert.match(markup, /Vos vœux professionnels/);
   assert.match(markup, /href="\/creer"/);
   assert.match(markup, /Créer mes vœux/);
-  assert.match(markup, /La création du lien à partager n’est pas encore disponible/);
+  assert.match(markup, /Un nom, un logo facultatif, un lien personnel à conserver/);
   assert.match(markup, /data-celebration-stage/);
   assert.doesNotMatch(markup, /ETS SEFREG|ADEOCHUN|Aperçu de référence|Validation interne|Fondations P02|Scénarios de test|fixtures/);
 });
@@ -59,8 +59,8 @@ test("Suppression des anciennes routes et des logos publics de test", () => {
   for (const name of ["clair", "sombre", "large", "haut"]) assert.equal(existsSync(resolve(root, "public/fixtures/logos/logo-" + name + ".svg")), false);
 });
 
-test("Chronologie conservée aux frontières des six phases", () => {
+test("Chronologie : ouverture automatique à trois secondes, message disponible à six secondes", () => {
   const { celebrationAt } = loadSource("src/features/greetings/celebration-sequence.ts");
-  const checks = [[0,"INTRO",null],[2999,"INTRO",null],[3000,"COUNTDOWN",3],[3999,"COUNTDOWN",3],[4000,"COUNTDOWN",2],[4999,"COUNTDOWN",2],[5000,"COUNTDOWN",1],[5999,"COUNTDOWN",1],[6000,"REVEAL",null],[8399,"REVEAL",null],[8400,"CELEBRATION",null],[13199,"CELEBRATION",null],[13200,"GREETING",null],[16799,"GREETING",null],[16800,"AMBIENT",null]];
+  const checks = [[-1,"INTRO",null],[0,"COUNTDOWN",3],[999,"COUNTDOWN",3],[1000,"COUNTDOWN",2],[1999,"COUNTDOWN",2],[2000,"COUNTDOWN",1],[2999,"COUNTDOWN",1],[3000,"REVEAL",null],[4799,"REVEAL",null],[4800,"CELEBRATION",null],[5999,"CELEBRATION",null],[6000,"GREETING",null],[10999,"GREETING",null],[11000,"AMBIENT",null]];
   for (const [time, phase, count] of checks) assert.deepEqual(celebrationAt(time), { phase, count });
 });

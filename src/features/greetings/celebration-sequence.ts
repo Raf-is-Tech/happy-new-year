@@ -2,12 +2,17 @@ export type CelebrationPhase = "INTRO" | "COUNTDOWN" | "REVEAL" | "CELEBRATION" 
 
 /** Horloge active, en millisecondes. Une suspension ne consomme pas la séquence. */
 export const celebrationTiming = {
-  countdown: 3_000,
-  reveal: 6_000,
-  celebration: 8_400,
-  greeting: 13_200,
-  ambient: 16_800,
+  countdown: 0,
+  reveal: 3_000,
+  celebration: 4_800,
+  greeting: 6_000,
+  ambient: 11_000,
 } as const;
+
+/** Un toucher ouvre immédiatement, sans rembobiner une séquence déjà ouverte. */
+export function openCurtainAt(elapsed: number): number {
+  return Math.max(celebrationTiming.reveal, Number.isFinite(elapsed) ? elapsed : 0);
+}
 
 export function celebrationAt(elapsed: number): { phase: CelebrationPhase; count: number | null } {
   if (elapsed < celebrationTiming.countdown) return { phase: "INTRO", count: null };

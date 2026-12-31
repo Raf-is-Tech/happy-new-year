@@ -41,15 +41,15 @@
   line-height: var(--line-height-heading);
   overflow-wrap: anywhere;
 }
-.representative { margin-block-start: var(--space-3); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.representative { margin-block-start: var(--space-3); color: var(--color-text-secondary); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 .representative p + p { margin-block-start: var(--space-1); color: var(--color-text); font-size: var(--font-size-base); }
 :global([data-content-visible="true"]) .identity,
 :global([data-content-visible="true"]) .title,
 :global([data-content-visible="true"]) .prose,
-:global([data-content-visible="true"]) .signature { animation: greeting-arrival 0.9s var(--ease-standard) both; }
-:global([data-content-visible="true"]) .title { animation-delay: 0.55s; }
-:global([data-content-visible="true"]) .prose { animation-delay: 1.15s; }
-:global([data-content-visible="true"]) .signature { animation-delay: 1.95s; }
+:global([data-content-visible="true"]) .signature { animation: greeting-arrival 0.65s var(--ease-standard) both; }
+:global([data-content-visible="true"]) .title { animation-delay: 0.15s; }
+:global([data-content-visible="true"]) .prose { animation-delay: 0.3s; }
+:global([data-content-visible="true"]) .signature { animation-delay: 0.5s; }
 :global([data-skipped="true"]) .identity, :global([data-skipped="true"]) .title,
 :global([data-skipped="true"]) .prose, :global([data-skipped="true"]) .signature { animation: none; }
 @keyframes champagne-sheen { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }

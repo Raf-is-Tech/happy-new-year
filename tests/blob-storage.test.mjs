@@ -1,13 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Buffer, File } from "node:buffer";
+import process from "node:process";
 import sharp from "sharp";
 import { loadSource } from "./helpers/load-source.mjs";
+import { createTestValidationHandler, testIssuer } from "./helpers/greeting-signing.mjs";
 
 const { Request, FormData, AbortSignal, AbortController, Response } = globalThis;
 const { VercelBlobLogoStorage } = loadSource("src/features/creation/server/vercel-blob-storage.ts");
 const { createLogoKey, getLogoStorage } = loadSource("src/features/creation/server/storage.ts");
-const { createValidationHandler } = loadSource("src/features/creation/server/validate.ts");
+const createValidationHandler=options=>createTestValidationHandler(options,"confirmed");
 const { processLogo } = loadSource("src/features/creation/server/process-logo.ts");
 const { submitPersonalization } = loadSource("src/features/creation/submit.ts");
 const png = await sharp({create:{width:32,height:16,channels:4,background:{r:200,g:140,b:70,alpha:.5}}}).png().toBuffer();
@@ -49,6 +51,18 @@ test("Blob : original, chemin client, dépassement et demande d’écrasement re
   }
   assert.equal(calls,0);
 });
+
+test("Blob : compensation limitée à l’URL confirmée, aucune option de token ni suppression par préfixe",async t=>{
+  const value=input(),stored={status:"stored",key:value.key,url:confirmation(value.key).url};let args;
+  const storage=new VercelBlobLogoStorage(async()=>confirmation(value.key),async(...values)=>{args=values;});
+  await storage.remove(stored);assert.equal(args[0],stored.url);assert.ok(args[1].abortSignal instanceof AbortSignal);
+  for(const name of["token","oidcToken","storeId"])assert.equal(name in args[1],false);
+  args=undefined;
+  for(const invalid of[{...stored,key:"../other"},{...stored,url:"https://example.test/logo.webp"}])await assert.rejects(storage.remove(invalid),/non autorisée/);
+  const previous=process.env.BLOB_READ_WRITE_TOKEN;t.after(()=>{if(previous===undefined)delete process.env.BLOB_READ_WRITE_TOKEN;else process.env.BLOB_READ_WRITE_TOKEN=previous;});
+  process.env.BLOB_READ_WRITE_TOKEN="UNIT_TEST_STATIC_FORBIDDEN";
+  await assert.rejects(storage.remove(stored),/non autorisée/);assert.equal(args,undefined);
+});
 test("Blob : résultat absent, URL privée/étrangère, clé ou type incohérents ne confirment rien",async()=>{
   const value=input(),good=confirmation(value.key);
   for(const result of[undefined,{}, {...good,url:undefined},{...good,url:"http://confirmed.public.blob.vercel-storage.com/"+value.key},
@@ -62,7 +76,7 @@ test("API : aucune réponse de succès avant confirmation effective de l’adapt
   const storage=new VercelBlobLogoStorage(async key=>{started();await wait;return confirmation(key);});
   const pending=createValidationHandler({storage})(request()).then(value=>{settled=true;return value;});
   await began;assert.equal(settled,false);release();const result=await(await pending).json();
-  assert.equal(result.ok,true);assert.equal(result.pageCreated,false);assert.equal(result.data.logo.storage.url,confirmation(result.data.logo.storage.key).url);
+  assert.equal(result.ok,true);assert.equal(result.pageCreated,true);assert.equal(result.data.logo.storage.url,confirmation(result.data.logo.storage.key).url);
 });
 test("API : panne, quota, conflit, délai et absence de confirmation ne produisent jamais de faux succès",async()=>{
   for(const failure of["network","quota","conflict","timeout","missing-receipt"]) {
@@ -80,7 +94,8 @@ test("API : images invalides refusées sans aucun appel de stockage",async()=>{
 });
 test("Client : URL confirmée conservée, succès avec logo non enregistré ou URL absente refusé",async()=>{
   const key=createLogoKey(),data={name:"Atelier",logo:{format:"webp",contentType:"image/webp",width:32,height:16,bytes:100,storage:{status:"stored",key,url:confirmation(key).url}}};
-  const send=storage=>submitPersonalization({name:"Atelier"},new AbortController().signal,async()=>Response.json({ok:true,status:"validated",pageCreated:false,data:{...data,logo:{...data.logo,storage}}}));
+  const greeting=testIssuer("confirmed").issue(data.name,data.logo.storage.url);
+  const send=storage=>submitPersonalization({name:"Atelier"},new AbortController().signal,async()=>Response.json({ok:true,status:"created",pageCreated:true,greeting,data:{...data,logo:{...data.logo,storage}}}));
   assert.equal((await send(data.logo.storage)).data.logo.storage.url,confirmation(key).url);
   for(const storage of[{status:"unavailable"},{status:"stored",key},{status:"stored",key,url:"javascript:alert(1)"}]) await assert.rejects(send(storage),/indisponible/);
 });

@@ -30,9 +30,13 @@ Le nom saisi peut identifier l’émetteur dans le texte ou sa signature selon l
 
 ## 4. Ergonomie de création proposée
 
-Le parcours conserve le nom et le logo facultatif comme seules entrées. Les libellés sont directs, les contraintes sont présentées avant l’import, et chaque erreur apparaît au plus près du champ concerné. Les saisies restent disponibles dans le formulaire courant après un échec, sans créer de mécanisme de récupération ultérieure.
+Le nom d’établissement reste le seul champ obligatoire ; le logo reste facultatif. L’extension A09-D ajoute un groupe « Signature du responsable » facultatif : nom puis fonction libre, avec explication de leur publication et de la dépendance de la fonction au nom. Les libellés sont directs, les contraintes sont présentées avant l’import, et chaque erreur apparaît au plus près du champ concerné. Les saisies restent disponibles dans le formulaire courant après un échec, sans créer de mécanisme de récupération ultérieure.
+
+Dans le message final, le bloc existant « Représenté par » affiche le nom puis la fonction éventuelle. Il reste dans la signature, au même moment de révélation que celle-ci ; ni l’introduction ni la chronologie ne sont reconstruites. Sans responsable, aucun bloc vide n’est ajouté. Les noms et fonctions longs se replient sans troncature, y compris à 200 %.
 
 L’état de traitement doit être perceptible et éviter les soumissions répétées involontaires. Le résultat met le lien en évidence, explique sa conservation et indique les limites de modification et de disponibilité. Les solutions de partage et leurs replis suivent le [document 01](01-PRODUCT-SPECIFICATIONS.md).
+
+**P03.5 :** le résultat confirmé reçoit le focus et s’intitule « Vos vœux sont prêts à partager ». Un encart présente le texte du message ; WhatsApp est l’action principale, suivi de la copie, des autres applications compatibles et de l’ouverture des vœux. Les actions sont empilées sur mobile et réparties sur deux colonnes à partir de 640 px. L’URL autonome très longue est rangée dans le volet natif « Afficher le lien complet », toujours accessible. Le repli de copie l’ouvre et sélectionne le lien. Un statut poli séparé annonce copie, annulation ou indisponibilité sans relire tout le résultat. Modifier la saisie retire le résultat précédent. La direction Midnight Celebration et la consultation ne changent pas.
 
 ## 5. Mobile et adaptation responsive
 
@@ -54,6 +58,10 @@ Les couleurs et effets doivent être évalués avec des logos clairs, sombres, t
 Les animations fluides et les transitions maîtrisées sont validées. Leur mise en œuvre proposée privilégie les effets légers, une densité limitée et l’arrêt des animations inutiles hors écran ou en arrière-plan. Le contenu essentiel apparaît sans attendre une séquence décorative.
 
 Respecter la préférence de réduction des mouvements ; prévoir une présentation statique équivalente. Éviter les flashs rapides, les mouvements agressifs et les effets empêchant de lire. Si des animations prolongées le nécessitent, prévoir un moyen accessible de les arrêter. Aucun démarrage sonore n’est prévu.
+
+**Ajustement validé après la signature du responsable :** le toucher ou clic sur les rideaux doit les ouvrir immédiatement avant la fin des trois secondes ; la même action est disponible sur un bouton natif au clavier. Sans action, le compte à rebours commence dès l’hydratation et ouvre après trois secondes, sans attente initiale additionnelle ni dépendance aux polices. Le message commence sa révélation à six secondes de temps actif, les feux continuant en arrière-plan ; le passage reste immédiat et la pause disponible dès le début. Les contrôles collants se replient sur plusieurs lignes si nécessaire et restent à l’intérieur de la scène, sans masquer le crédit.
+
+Les effets enrichis utilisent le même moteur : seize départs de feux avec plusieurs formes, rubans, orbites et pluie dorée. La palette Midnight Celebration et les budgets de particules sont conservés ; le Canvas est limité à la hauteur du premier écran. Les nouveaux décors respectent pause, suspension et réduction des mouvements. Le mode statique ne charge pas le moteur ; une panne de ce module ou de Canvas conserve un contenu lisible.
 
 Prévoir une structure sémantique, des libellés de formulaire, une navigation au clavier, un focus visible et des messages d’erreur perceptibles par les technologies d’assistance. Les éléments décoratifs sont ignorés par ces technologies. Un logo informatif reçoit une alternative appropriée, sans répéter inutilement le nom voisin.
 

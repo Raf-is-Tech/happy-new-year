@@ -42,6 +42,25 @@
   inset: 65% -30% -10%;
   background: radial-gradient(ellipse at 50% 70%, rgb(230 200 143 / 17%), transparent 62%);
 }
+.orbitLeft, .orbitRight {
+  position: absolute;
+  inset-block-start: 12%;
+  inline-size: clamp(12rem, 38vw, 32rem);
+  aspect-ratio: 1;
+  border: 1px solid rgb(230 200 143 / 18%);
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 60%, rgb(230 200 143 / 5%) 68%, transparent 70%);
+  opacity: 0;
+}
+.orbitLeft { inset-inline-start: -18%; --orbit-direction: 1; }
+.orbitRight { inset-inline-end: -18%; --orbit-direction: -1; animation-delay: -2.5s !important; }
+.goldRain {
+  position: absolute;
+  inset: -6rem 0 0;
+  background-image: radial-gradient(ellipse, rgb(246 229 198 / 65%) 0 1px, transparent 2px);
+  background-size: 79px 113px;
+  opacity: 0;
+}
 .streak {
   position: absolute;
   inset-block-start: 28%;
@@ -58,7 +77,7 @@
   z-index: 1;
   grid-area: 1 / 1;
   inline-size: min(100%, 56rem);
-  padding: var(--space-12) var(--gutter) var(--space-24);
+  padding: var(--space-12) var(--gutter) max(var(--space-24), calc(var(--control-height) * 2 + var(--space-8)));
   min-inline-size: 0;
   text-align: center;
 }
@@ -68,20 +87,30 @@
 .scene[data-content-visible="true"] .greeting { display: block; }
 .scene[data-content-visible="true"] .year { --celebration-year-size: 8rem; }
 .controls {
-  position: absolute;
+  position: sticky;
   z-index: 8;
-  inset-inline: var(--gutter);
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: stretch;
+  min-inline-size: 0;
+  margin: 0 var(--gutter) var(--space-5);
   inset-block-end: var(--space-5);
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   justify-content: center;
+  pointer-events: none;
 }
 .control {
   gap: var(--space-3);
   padding-inline: var(--space-4);
   background: rgb(8 11 18 / 85%);
   font-size: var(--font-size-xs);
+  pointer-events: auto;
 }
+.scene .control { min-block-size: 2.75rem; }
 .control[hidden] { display: none; }
+.scene[data-celebration-state="suspended"] .controls { visibility: hidden; }
 
 /* Deux pans séparés : plis sombres, crêtes satinées et liserés champagne. */
 .curtain { position: relative; grid-area: 1 / 1; z-index: 4; min-block-size: 100svh; overflow: clip; perspective: 900px; }
@@ -131,10 +160,37 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-5);
-  padding: 5rem var(--gutter) 6rem;
+  padding: 4rem var(--gutter) 8rem;
   text-align: center;
   background: radial-gradient(ellipse, rgb(3 5 9 / 55%), transparent 65%);
 }
+.openTrigger {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
+.openTrigger:focus-visible { outline-offset: -8px; }
+.openTrigger[hidden] { display: none; }
+.openHint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  max-inline-size: 100%;
+  color: var(--color-champagne-light);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+.openHelp { display: block; margin-block-start: var(--space-1); color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.touchRing { position: relative; display: grid; place-items: center; flex: 0 0 2.25rem; block-size: 2.25rem; border: 1px solid var(--color-accent); border-radius: 50%; }
+.touchRing::after { content: ""; position: absolute; inset: -1px; border: 1px solid var(--color-accent); border-radius: inherit; animation: invitation-pulse 2s ease-out infinite; }
 .introYear {
   color: var(--color-champagne);
   font-family: var(--font-family-display);
@@ -201,6 +257,11 @@
 .scene[data-content-visible="true"] .atmosphere { opacity: 0.45; }
 .scene[data-phase="AMBIENT"] .beamLeft, .scene[data-phase="AMBIENT"] .beamRight,
 .scene[data-phase="AMBIENT"] .beamCenter { animation-duration: 18s; }
+.scene[data-phase="REVEAL"] .orbitLeft, .scene[data-phase="REVEAL"] .orbitRight,
+.scene[data-phase="CELEBRATION"] .orbitLeft, .scene[data-phase="CELEBRATION"] .orbitRight,
+.scene[data-content-visible="true"] .orbitLeft, .scene[data-content-visible="true"] .orbitRight { animation: orbit-drift 9s ease-in-out infinite alternate; }
+.scene[data-phase="REVEAL"] .goldRain, .scene[data-phase="CELEBRATION"] .goldRain,
+.scene[data-content-visible="true"] .goldRain { animation: golden-rain 7s linear infinite; }
 .scene[data-skipped="true"] .year { animation: none; opacity: 1; visibility: visible; }
 .scene[data-skipped="true"] .canvas,
 .scene[data-celebration-state="paused"] .canvas,
@@ -234,6 +295,9 @@
 }
 @keyframes spotlight-sweep { from { transform: rotate(var(--beam-start)); } to { transform: rotate(var(--beam-end)); } }
 @keyframes golden-streak { 15% { opacity: 0.8; } to { transform: translate(500%, -8rem) rotate(-28deg); opacity: 0; } }
+@keyframes invitation-pulse { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.65); opacity: 0; } }
+@keyframes orbit-drift { from { transform: translate(0, 0) scale(0.85); opacity: 0.3; } to { transform: translate(calc(var(--orbit-direction) * 3rem), 4rem) scale(1.15); opacity: 0.65; } }
+@keyframes golden-rain { from { transform: translateY(0); opacity: 0; } 20%, 75% { opacity: 0.2; } to { transform: translateY(113px); opacity: 0; } }
 
 @media (min-width: 640px) {
   .introIdentity { --identity-name-size: 4rem; }
@@ -253,6 +317,8 @@
   .introYear { margin-block-end: 0; font-size: 1rem; }
   .countSlot { min-block-size: 4rem; margin-block-start: var(--space-2); }
   .count { font-size: 3.5rem; }
+  .openHint { grid-column: 1 / -1; }
+  .front { padding-block-end: 7rem; }
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .scene .curtain, .scene .canvas, .scene .controls, .scene .flash, .scene .streak { display: none; }
@@ -260,4 +326,5 @@
   .scene .year { opacity: 1; visibility: visible; animation: none; }
   .scene .staticSky { opacity: 1; }
   .scene .atmosphere { opacity: 0.3; }
+  .scene .orbitLeft, .scene .orbitRight, .scene .goldRain { display: none; }
 }

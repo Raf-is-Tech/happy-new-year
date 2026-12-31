@@ -17,12 +17,12 @@ La finalité est relationnelle : entretenir la proximité et témoigner de la re
 | Électriciens bâtiment et professionnels des activités techniques associées | Disposer du même parcours simple et de la même qualité visuelle. |
 | Clients particuliers, entreprises et partenaires destinataires | Consulter des vœux sur mobile, directement depuis un lien, sans inscription. |
 
-Le professionnel renseigne uniquement le nom de son établissement et, s’il le souhaite, son logo. L’expérience commune et le message préparé assurent la cohérence éditoriale et graphique.
+Le professionnel renseigne le nom de son établissement et, s’il le souhaite, son logo. L’extension A09-D validée après P03.4 permet aussi un nom de responsable et sa fonction, tous deux facultatifs. L’expérience commune et le message préparé assurent la cohérence éditoriale et graphique.
 
 ## 3. Décisions validées par le cadrage
 
 - Accès gratuit, sans inscription, compte utilisateur ni authentification.
-- Nom d’établissement obligatoire ; logo facultatif ; identité typographique automatique en l’absence de logo.
+- Nom d’établissement obligatoire ; logo et signature du responsable facultatifs ; identité typographique automatique en l’absence de logo.
 - Expérience graphique unique, personnalisée automatiquement ; message de vœux préparé à l’avance.
 - Création d’un lien unique, partageable sur WhatsApp ou un autre canal ; consultation publique.
 - Aucune base de données en V1 ; stockage externe persistant pour les logos ; données de personnalisation signées et vérifiables.
@@ -62,11 +62,12 @@ Le budget de 0 FCFA impose de rester dans les enveloppes gratuites : pas d’opt
 | A01-V | À VÉRIFIER | Technique : versions, performances réelles et adéquation de Vercel Blob aux volumes ; restriction contractuelle Hobby et admissibilité de l’usage non établies. | [06](06-QUALITY-AND-DEPLOYMENT.md). |
 | A01-N | NON RETENUE | Propriétaire : migration vers Cloudflare, VPS, hébergement payant ou Vercel Pro ; aucune offre payante obligatoire. | [06](06-QUALITY-AND-DEPLOYMENT.md). |
 | A02-D | VALIDÉE | Propriétaire : pages autonomes signées, vérification serveur et secret jamais exposé ; étude de HMAC-SHA-256. | [04](04-TECHNICAL-ARCHITECTURE.md), [05](05-SECURITY-AND-VALIDATION.md). |
-| A02-V | À VÉRIFIER | Recommandation : enveloppe standard JWS HS256 en Base64URL ; schéma versionné, identifiant de clé, rotation, expiration éventuelle et longueur du lien à confirmer. | [05](05-SECURITY-AND-VALIDATION.md). |
+| A02-V | PRÉCISÉE EN P03.3 | JWS compact HS256 via les API natives Node.js ; schéma et campagne versionnés, `kid` protégé, rotation configurée côté serveur et URL bornée à 4 096 caractères. Consultation et partage réel à vérifier dans les phases suivantes. | [04](04-TECHNICAL-ARCHITECTURE.md), [05](05-SECURITY-AND-VALIDATION.md). |
 | A03-D | VALIDÉE | Propriétaire : vérification des fichiers côté serveur et réencodage avant publication. | [05](05-SECURITY-AND-VALIDATION.md). |
 | A03-V | À VÉRIFIER | Propositions du propriétaire : nom de 1 à 100 caractères, PNG/JPEG/WebP, plafonds de 2 Mo, 4 096 × 4 096 pixels et 8 mégapixels ; sortie de 1 024 pixels et 300 Ko. Faisabilité à mesurer. | [05](05-SECURITY-AND-VALIDATION.md). |
 | A04-D | VALIDÉE | Propriétaire : campagne versionnée `2026-2027`, compatibilité des anciens liens pendant la période annoncée et politique de suppression documentée. | [04](04-TECHNICAL-ARCHITECTURE.md), [06](06-QUALITY-AND-DEPLOYMENT.md). |
-| A04-V | À VÉRIFIER | Proposition du propriétaire : conservation jusqu’au 28 février 2027 ; confirmer borne horaire, fuseau, expiration et calendrier de suppression avant annonce. | [06](06-QUALITY-AND-DEPLOYMENT.md). |
+| A04-E | VALIDÉE EN P03.3 | Propriétaire : échéance inclusive le 28 février 2027 à 23:59:59, Africa/Porto-Novo (UTC+01:00), soit `2027-02-28T22:59:59Z`. Refus dès que l’heure serveur UTC est strictement postérieure. | [05](05-SECURITY-AND-VALIDATION.md), [06](06-QUALITY-AND-DEPLOYMENT.md). |
+| A04-V | À VÉRIFIER | Calendrier opérationnel de suppression après l’échéance confirmée, délais de cache et retrait des anciennes clés/déploiements. | [06](06-QUALITY-AND-DEPLOYMENT.md). |
 | A05-D | VALIDÉE | Propriétaire : limiter créations, répétitions et tailles, protéger les imports, prévoir suspension globale et signalement ; CAPTCHA non obligatoire par défaut. | [05](05-SECURITY-AND-VALIDATION.md). |
 | A05-V | À VÉRIFIER | Recommandations : règle WAF Hobby, seuils, suspension par configuration et redéploiement, procédure de retrait sans registre ; contrôle du compte réel requis. | [05](05-SECURITY-AND-VALIDATION.md), [06](06-QUALITY-AND-DEPLOYMENT.md). |
 | A06-D | VALIDÉE | Propriétaire : Midnight Celebration, noir profond, or champagne, particules, feux d’artifice, reflets, transitions, 2027 et typographie élégante ; priorité mobile. | [03](03-UI-UX-AND-DESIGN.md). |
@@ -75,6 +76,7 @@ Le budget de 0 FCFA impose de rester dans les enveloppes gratuites : pas d’opt
 | A07-V | À VÉRIFIER | Recette : appareils et profils précis, charge attendue, temps de création et résultats mesurés ; objectifs non encore démontrés. | [06](06-QUALITY-AND-DEPLOYMENT.md). |
 | A08-D | VALIDÉE | Propriétaire : HTTPS, secrets protégés, indexation adaptée, Open Graph, aucun suivi publicitaire ni collecte de contacts, journaux minimaux, confidentialité, signalement et retrait. | [05](05-SECURITY-AND-VALIDATION.md), [06](06-QUALITY-AND-DEPLOYMENT.md). |
 | A08-V | À VÉRIFIER | Exploitation : responsable, adresse de signalement, informations publiées, durée des journaux, politique précise d’indexation et aperçu WhatsApp réel. | [05](05-SECURITY-AND-VALIDATION.md), [06](06-QUALITY-AND-DEPLOYMENT.md). |
+| A09-D | VALIDÉE APRÈS P03.4 | Propriétaire : raccorder le nom facultatif du responsable et sa fonction libre à la création et à la signature des vœux ; préserver les liens existants. Le partage est ajouté en P03.5 et aucun registre de liens courts n’est ajouté. | [01](01-PRODUCT-SPECIFICATIONS.md), [04](04-TECHNICAL-ARCHITECTURE.md), [05](05-SECURITY-AND-VALIDATION.md). |
 
 Les recommandations peuvent être précisées à l’initialisation sans remettre en question les décisions du propriétaire. Les éléments conditionnant une publication conforme restent à vérifier avant mise en ligne ; P01.1 ne sollicite aucune nouvelle décision sur Vercel ou le budget.
 
@@ -91,7 +93,7 @@ Les recommandations peuvent être précisées à l’initialisation sans remettr
 
 ## 8. Revue de cohérence P01.1
 
-- Le parcours conserve ses deux seules entrées : nom obligatoire et logo facultatif.
+- À la livraison P01.1, le parcours conservait deux entrées : nom obligatoire et logo facultatif. L’extension A09-D ajoute ensuite la signature facultative du responsable, sans autre champ obligatoire.
 - Aucun document ne requiert de compte, de base de données, de registre de pages ou de serveur traditionnel à administrer.
 - Le stockage objet est réservé aux logos ; la personnalisation voyage dans le lien signé, sans registre parallèle.
 - La consultation publique n’est pas assimilée à une récupération de lien ni à un droit de modification.

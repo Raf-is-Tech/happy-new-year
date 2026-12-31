@@ -1,6 +1,8 @@
 .form { min-inline-size: 0; }
 .fields { display: grid; gap: var(--space-8); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .nameField { display: grid; gap: var(--space-3); min-inline-size: 0; }
+.signatureFields { display: grid; gap: var(--space-5); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.signatureFields legend { margin-block-end: var(--space-3); padding: 0; font-weight: var(--font-weight-semibold); }
 .nameField label { font-weight: var(--font-weight-semibold); }
 .required { margin-inline-start: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); }
 .nameField input {
@@ -18,7 +20,6 @@
 .progress { margin-block-start: var(--space-5); color: var(--color-accent); font-size: var(--font-size-sm); }
 .notice { display: grid; gap: var(--space-3); margin-block-start: var(--space-8); padding: var(--space-5); border-inline-start: 2px solid var(--color-accent); background: var(--color-background); }
 .notice h2 { font-size: var(--font-size-xl); line-height: var(--line-height-heading); }
-.notice p { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.notice > p { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
 .notice strong { color: var(--color-text); }
-.notice a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .2em; }
 @media (forced-colors: active) { .nameField input { border-color: ButtonText; } .notice { border-color: CanvasText; } }

@@ -1,0 +1,5 @@
+.page { display: grid; place-items: center; min-block-size: calc(100svh - 5rem); padding: var(--space-12) var(--gutter); background: radial-gradient(ellipse at 50% 10%, rgb(230 200 143 / 9%), transparent 60%); }
+.message { display: grid; justify-items: start; gap: var(--space-6); inline-size: min(100%, var(--reading-width)); min-inline-size: 0; }
+.brand { color: var(--color-accent); font-size: var(--font-size-sm); letter-spacing: var(--tracking-label); }
+.message h1 { font-size: var(--font-size-heading); line-height: var(--line-height-heading); overflow-wrap: anywhere; }
+.message > p:not(.brand) { color: var(--color-text-secondary); }

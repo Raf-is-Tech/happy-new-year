@@ -9,11 +9,12 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { loadSource } from "./helpers/load-source.mjs";
+import { createTestValidationHandler } from "./helpers/greeting-signing.mjs";
 
 const { Response, Request, FormData, Headers, URL }=globalThis;
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const { getLogoStorage, createLogoKey }=loadSource("src/features/creation/server/storage.ts");
-const { createValidationHandler }=loadSource("src/features/creation/server/validate.ts");
+const createValidationHandler=options=>createTestValidationHandler(options,"oidcunit");
 const { processLogo }=loadSource("src/features/creation/server/process-logo.ts");
 const original=await sharp({create:{width:32,height:16,channels:4,background:{r:180,g:120,b:60,alpha:.5}}}).png().toBuffer();
 const file=()=>new File([original],"test.png",{type:"image/png"});
@@ -51,7 +52,7 @@ function setup(t,environment={},failure) {
     calls.push({headers,body:init.body});
     if(failure==="network")throw new TypeError("fetch failed");
     if(failure)return Response.json({error:{code:"forbidden",message:"UNIT_TEST_PRIVATE_DETAIL"}},{status:403});
-    const key=target.searchParams.get("pathname"),publicUrl="https://sdk-unit.public.blob.vercel-storage.com/"+key;
+    const key=target.searchParams.get("pathname"),publicUrl="https://oidcunit.public.blob.vercel-storage.com/"+key;
     return Response.json({pathname:key,url:publicUrl,downloadUrl:publicUrl+"?download=1",contentType:"image/webp",contentDisposition:"inline",etag:"unit-test-etag"});
   });
   return calls;
@@ -69,7 +70,7 @@ test("SDK réel : OIDC sans read-write, store normalisé et WebP serveur uniquem
   assert.equal(calls.length,1);assert.equal(calls[0].headers.get("authorization"),"Bearer "+token);assert.equal(calls[0].headers.get("x-vercel-blob-store-id"),"oidcunit");
   assert.equal(calls[0].headers.get("x-vercel-blob-access"),"public");assert.equal(calls[0].headers.get("x-content-type"),"image/webp");
   assert.equal(calls[0].headers.get("x-allow-overwrite"),"0");assert.equal(calls[0].headers.get("x-add-random-suffix"),"0");
-  assert.deepEqual(calls[0].body,processed.data);assert.notDeepEqual(calls[0].body,original);assert.equal(result.url,"https://sdk-unit.public.blob.vercel-storage.com/"+value.key);
+  assert.deepEqual(calls[0].body,processed.data);assert.notDeepEqual(calls[0].body,original);assert.equal(result.url,"https://oidcunit.public.blob.vercel-storage.com/"+value.key);
 });
 
 for(const source of["headers","oidcToken"])test("API Vercel : OIDC depuis le contexte "+source+", sans variable de jeton",async t=>{
@@ -79,7 +80,7 @@ for(const source of["headers","oidcToken"])test("API Vercel : OIDC depuis le con
   globalThis[Symbol.for("@vercel/request-context")]={get:()=>context};
   assert.equal(process.env.VERCEL_OIDC_TOKEN,undefined);
   const response=await handler(request()),result=await response.json();
-  assert.equal(response.status,200);assert.equal(result.ok,true);assert.equal(result.data.logo.storage.status,"stored");assert.equal(result.pageCreated,false);
+  assert.equal(response.status,200);assert.equal(result.ok,true);assert.equal(result.data.logo.storage.status,"stored");assert.equal(result.pageCreated,true);
   assert.equal(calls.length,1);assert.equal(calls[0].headers.get("authorization"),"Bearer "+token);
   assert.equal(calls[0].headers.get("x-vercel-blob-store-id"),"oidcunit");
   assert.deepEqual(calls[0].body,processed.data);assert.equal(JSON.stringify(result).includes(token),false);
