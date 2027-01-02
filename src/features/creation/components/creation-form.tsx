@@ -94,7 +94,7 @@ export function CreationForm() {
         <div className={styles.nameField}>
           <label htmlFor="establishment-name">Nom de l’établissement <span className={styles.required}>obligatoire</span></label>
           <input ref={nameInput} id="establishment-name" name="establishmentName" type="text" required
-            value={name} placeholder="Ex. : Atelier du Froid" autoComplete="organization" enterKeyHint="done"
+            value={name} placeholder="Ex. : Maison Horizon" autoComplete="organization" enterKeyHint="done"
             aria-invalid={!!errors.name} aria-describedby={"name-help" + (errors.name ? " name-error" : "")}
             onChange={event => { setName(event.currentTarget.value); setResult(null); setGeneralError(null); setErrors(previous => ({ ...previous, name: undefined })); }}
             onBlur={() => setName(previous => normalizeName(previous))} />
@@ -107,7 +107,7 @@ export function CreationForm() {
           <div className={styles.nameField}>
             <label htmlFor="representative-name">Nom du responsable <span className={styles.required}>facultatif</span></label>
             <input id="representative-name" name="representativeName" type="text" autoComplete="name" value={representativeName}
-              placeholder="Ex. : Rémi Bachir" aria-invalid={!!errors.representativeName}
+              placeholder="Ex. : Amina Diallo" aria-invalid={!!errors.representativeName}
               aria-describedby={"representative-name-help" + (errors.representativeName ? " representative-name-error" : "")}
               onChange={event => changeRepresentative("name", event.currentTarget.value)} onBlur={() => setRepresentativeName(previous => normalizeName(previous))} />
             <p id="representative-name-help" className={styles.help}>{creationLimits.representativeNameCharacters} caractères maximum.</p>

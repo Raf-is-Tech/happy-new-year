@@ -27,6 +27,10 @@ npm-debug.log*
 # Recettes locales générées : rapports et captures conservés sur disque
 /artifacts/
 
+# Documentation conservée uniquement dans l’espace de travail local
+/docs/
+/docs.zip
+
 # Fichiers système
 .DS_Store
 Thumbs.db
